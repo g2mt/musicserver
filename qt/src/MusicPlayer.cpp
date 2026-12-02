@@ -14,6 +14,7 @@
 #include <QMenu>
 #include <QPainter>
 #include <QPixmap>
+#include <QSignalBlocker>
 #include <QStyle>
 #include <QVBoxLayout>
 
@@ -255,6 +256,7 @@ void MusicPlayer::updatePlayingFromState(bool playing) {
 
 void MusicPlayer::updateVolumeFromState() {
   AppState *state = AppState::instance();
+  const QSignalBlocker blocker(m_volumeSlider);
   if (state->muted()) {
     m_volumeSlider->setValue(0);
     m_muteBtn->setIcon(QIcon::fromTheme("audio-volume-muted"));
