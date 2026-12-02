@@ -1,6 +1,6 @@
 import { type IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type ContextMenuState = {
   anchor: HTMLElement;
@@ -100,6 +100,21 @@ export function ContextMenu() {
       document.removeEventListener("mousedown", handleClick);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [state]);
+
+  useLayoutEffect(() => {
+    if (!state || !menuRef.current) return;
+
+    const anchorRect = state.anchor.getBoundingClientRect();
+    const menuWidth = menuRef.current.offsetWidth;
+    let left = anchorRect.left;
+    if (anchorRect.left + menuWidth > window.innerWidth) {
+      left = Math.max(
+        0,
+        Math.min(anchorRect.right - menuWidth, window.innerWidth - menuWidth),
+      );
+    }
+    menuRef.current.style.left = `${left}px`;
   }, [state]);
 
   if (!state) return null;
