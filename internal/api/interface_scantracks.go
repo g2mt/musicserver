@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"musicserver/internal/lib/taglib"
+	"musicserver/internal/schema"
 
 	"github.com/fsnotify/fsnotify"
 )
@@ -79,7 +80,7 @@ func (i *Interface) ScanTracks(requestedPath string, force bool) (result struct 
 		return result, err
 	}
 
-	addedFiles := 0
+	toAdd := make([]schema.Track, 0)
 	// Scan all files
 	err = filepath.WalkDir(scannedPath, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -93,7 +94,6 @@ func (i *Interface) ScanTracks(requestedPath string, force bool) (result struct 
 		if err != nil {
 			return err
 		}
-		delete(toRemove, path)
 
 		// Skip if file hasn't changed (unless force is true)
 		if !force {
@@ -107,6 +107,7 @@ func (i *Interface) ScanTracks(requestedPath string, force bool) (result struct 
 						diff = -diff
 					}
 					if diff <= MaxToleratedLastModifiedDiff && ckSize == fileInfo.Size() {
+						delete(toRemove, path)
 						i.scan.ticker.Load().AddValue(1)
 						return nil
 					}
@@ -119,16 +120,12 @@ func (i *Interface) ScanTracks(requestedPath string, force bool) (result struct 
 			return nil
 		}
 
-		_, err = i.AddTrack(&track)
-		if err != nil {
-			return nil
-		}
-
-		addedFiles += 1
+		toAdd = append(toAdd, track)
 		i.scan.ticker.Load().AddValue(1)
 		return nil
 	})
-	slog.Debug("Added tracks", "n", addedFiles)
+	slog.Debug("Tracks to add", "n", len(toAdd))
+	slog.Debug("Tracks to forget", "n", len(toRemove))
 
 	for path := range toRemove {
 		if err := i.ForgetTrackByPath(path); err != nil {
@@ -136,13 +133,21 @@ func (i *Interface) ScanTracks(requestedPath string, force bool) (result struct 
 			continue
 		}
 	}
+
+	for _, path := range toAdd {
+		if _, err := i.AddTrack(&path); err != nil {
+			slog.Error("Failed to add track", "err", err)
+			continue
+		}
+	}
+	slog.Debug("Added tracks", "n", len(toAdd))
 	slog.Debug("Removed tracks", "n", len(toRemove))
 
 	if err != nil {
 		return result, err
 	}
 
-	result.Added = addedFiles
+	result.Added = len(toAdd)
 	result.Removed = len(toRemove)
 	return result, nil
 }

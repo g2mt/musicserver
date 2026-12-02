@@ -97,8 +97,9 @@ public class ScanTracksService extends Service {
 				totalCount.set(files.size());
 				Log.d(TAG, "Found " + totalCount.get() + " files to scan.");
 
-				// Second pass: load each file
+				// Second pass: collect tracks to add, keeping changed tracks in the removal set
 				isDiscovering.set(false);
+				List<String> toAdd = new ArrayList<>();
 				for (File file : files) {
 					if (isCancelled.get()) {
 						notifyCancelled();
@@ -106,7 +107,6 @@ public class ScanTracksService extends Service {
 					}
 
 					String absPath = file.getAbsolutePath();
-					toRemove.remove(absPath);
 					currentFileName.set(file.getName());
 
 					// Skip if file hasn't changed (unless force is true)
@@ -115,22 +115,27 @@ public class ScanTracksService extends Service {
 						if (ckInfo != null) {
 							long diff = Math.abs(ckInfo[0] - (file.lastModified() / 1000));
 							if (diff <= MAX_TOLERATED_LAST_MODIFIED_DIFF && ckInfo[1] == file.length()) {
+								toRemove.remove(absPath);
 								scannedCount.incrementAndGet();
 								continue;
 							}
 						}
 					}
 
-					Log.d(TAG, "Loading track: " + absPath);
-					bridge.loadTrackByPath(absPath);
-					addedCount.incrementAndGet();
-
+					toAdd.add(absPath);
 					scannedCount.incrementAndGet();
 				}
 
+				// Forget tracks first, then add the new ones
 				for (String path : toRemove) {
 					bridge.forgetTrackByPath(path);
 					removedCount.incrementAndGet();
+				}
+
+				for (String path : toAdd) {
+					Log.d(TAG, "Loading track: " + path);
+					bridge.loadTrackByPath(path);
+					addedCount.incrementAndGet();
 				}
 
 				notificationManager.notify(COMPLETE_NOTIFICATION_ID, new Notification.Builder(ScanTracksService.this, CHANNEL_ID)
