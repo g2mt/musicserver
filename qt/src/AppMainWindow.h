@@ -58,6 +58,7 @@ private:
   void navigateSearchHistory(int direction);
   void showSearchHistoryMenu();
   void updateSearchHistoryActions();
+  void switchLeftTab(int direction);
   void navigateToSearchHistory(int index);
   void updateDownloadAction();
   void updateAudioVolume();

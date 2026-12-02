@@ -552,6 +552,23 @@ void AppMainWindow::setupShortcuts() {
 
   auto *quitShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q), this);
   connect(quitShortcut, &QShortcut::activated, this, [this]() { close(); });
+
+  auto *nextTabShortcut =
+      new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Tab), this);
+  connect(nextTabShortcut, &QShortcut::activated, this,
+          [this]() { switchLeftTab(1); });
+
+  auto *prevTabShortcut =
+      new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), this);
+  connect(prevTabShortcut, &QShortcut::activated, this,
+          [this]() { switchLeftTab(-1); });
+}
+
+void AppMainWindow::switchLeftTab(int direction) {
+  constexpr int tabCount = static_cast<int>(LeftTab::Settings) + 1;
+  const int current = static_cast<int>(AppState::instance()->leftTab());
+  const int next = (current + direction + tabCount) % tabCount;
+  AppState::instance()->setLeftTab(static_cast<LeftTab>(next));
 }
 
 void AppMainWindow::resizeEvent(QResizeEvent *event) {
