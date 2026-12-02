@@ -365,8 +365,6 @@ void AppMainWindow::setupLeftPanel() {
   connect(tracksControls, &QToolBar::customContextMenuRequested, this,
           [this, tracksControls](const QPoint &pos) {
             QMenu menu;
-            menu.addAction("Add Visible to Queue", this,
-                           [this]() { addVisibleTracks(); });
             menu.addAction("Add All to Queue", this,
                            [this]() { addAllTracks(); });
             menu.exec(tracksControls->mapToGlobal(pos));
@@ -726,17 +724,6 @@ void AppMainWindow::playAllTracks() {
 }
 
 void AppMainWindow::addAllTracks() { fetchAllTracks(TrackFetchAction::AddAll); }
-
-void AppMainWindow::addVisibleTracks() {
-  const QList<TrackData> tracks = m_trackListView->tracks();
-  if (tracks.isEmpty()) {
-    statusBar()->showMessage("No tracks found");
-    return;
-  }
-
-  AppState *state = AppState::instance();
-  state->queueAddAll(tracks);
-}
 
 void AppMainWindow::fetchAllTracks(TrackFetchAction action) {
   m_trackFetchAction = action;

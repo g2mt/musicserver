@@ -96,14 +96,6 @@ export function MainTracksTab({
       });
   };
 
-  const handleAddVisibleToQueue = () => {
-    if (c.showOnlyQueueAfterEnqueue) {
-      c.setTracksListCollapsed(true);
-      c.setQueueCollapsed(false);
-    }
-    c.queue.add(tracks);
-  };
-
   const controls = (
     <div className="main-tracks-controls">
       <div className="main-tracks-controls-left">
@@ -171,10 +163,6 @@ export function MainTracksTab({
             toggleContextMenu(
               e.currentTarget,
               <>
-                <ContextMenuItem onClick={handleAddVisibleToQueue}>
-                  <FontAwesomeIcon icon={faPlus} />
-                  Add visible to queue
-                </ContextMenuItem>
                 <ContextMenuItem onClick={handleAddAllToQueue}>
                   <FontAwesomeIcon icon={faPlus} />
                   Add all to queue

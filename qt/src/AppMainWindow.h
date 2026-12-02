@@ -39,7 +39,6 @@ private slots:
   void onPropsResultFinished();
   void playAllTracks();
   void addAllTracks();
-  void addVisibleTracks();
   void onTrackFetchFinished();
   void onExternalDownloadFinished();
   void onLoudnessFinished();
