@@ -44,14 +44,14 @@ export function TrackList(props: TrackListProps) {
       setDisplayedCount(trackScrolled + PAGE_SIZE);
       trackScrollChanged.current = true; // delay scrollIntoView until next render
     } else {
-      trackRefs.current[trackScrolled]?.scrollIntoView();
+      trackRefs.current[trackScrolled]?.scrollIntoView({ block: "nearest" });
     }
   }, [trackScrolled]);
 
   useEffect(() => {
     if (trackScrollChanged.current && trackRefs.current[trackScrolled]) {
       trackScrollChanged.current = false;
-      trackRefs.current[trackScrolled]?.scrollIntoView();
+      trackRefs.current[trackScrolled]?.scrollIntoView({ block: "nearest" });
     }
   }, [trackScrollChanged.current, trackRefs.current[trackScrolled]]);
 
