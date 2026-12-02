@@ -52,6 +52,7 @@ private:
   void setupShortcuts();
   void updateSplitterOrientation();
   void updateWindowTitle(const QString &musicTitle);
+  void updateTrackHighlights();
   void fetchAllTracks(TrackFetchAction action);
   void updateSearchHistory(const QString &query);
   void navigateSearchHistory(int direction);

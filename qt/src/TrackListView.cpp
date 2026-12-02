@@ -23,8 +23,8 @@
 #include <QVBoxLayout>
 #include <QVariant>
 
-TrackListView::TrackListView(Action action, QWidget *parent)
-    : QWidget(parent), m_action(action) {
+TrackListView::TrackListView(TrackQueueStateType targetQueue, QWidget *parent)
+    : QWidget(parent), m_targetQueue(targetQueue) {
   setupUi();
 
   m_forgetWatcher = new QFutureWatcher<QJsonDocument>(this);
@@ -36,7 +36,7 @@ void TrackListView::setupUi() {
   QVBoxLayout *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
 
-  if (m_action == Action::Unqueue) {
+  if (m_targetQueue == TrackQueueStateType::Queued) {
     QToolBar *actions = new QToolBar(this);
     actions->setMovable(false);
     actions->setFloatable(false);
@@ -63,9 +63,7 @@ void TrackListView::setupUi() {
 
   TrackDelegate *delegate = new TrackDelegate(this);
   delegate->setModel(m_model);
-  delegate->setAction(m_action == Action::Enqueue
-                          ? TrackDelegate::Action::Enqueue
-                          : TrackDelegate::Action::Unqueue);
+  delegate->setTargetQueue(m_targetQueue);
   m_view->setItemDelegate(delegate);
   m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
   m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -77,7 +75,7 @@ void TrackListView::setupUi() {
   connect(delegate, &TrackDelegate::trackActionClicked, this, [this](int row) {
     if (row < 0 || row >= m_model->tracks().size())
       return;
-    if (m_action == Action::Enqueue)
+    if (m_targetQueue == TrackQueueStateType::Full)
       emit enqueueRequested(m_model->tracks().at(row));
     else
       emit unqueueRequested(row);
@@ -87,7 +85,7 @@ void TrackListView::setupUi() {
           [this](const QModelIndex &index) {
             TrackData track = qvariant_cast<TrackData>(
                 index.data(TrackListModel::TrackDataRole));
-            emit playRequested(track, index.row());
+            emit playRequested(track, index.row(), m_targetQueue);
           });
 
   connect(
@@ -104,8 +102,10 @@ void TrackListView::setupUi() {
         QMenu menu(this);
         menu.addAction(
             QIcon::fromTheme("media-playback-start"), "Play", this,
-            [this, track, row]() { emit playRequested(track, row); });
-        if (m_action == Action::Enqueue) {
+            [this, track, row]() {
+              emit playRequested(track, row, m_targetQueue);
+            });
+        if (m_targetQueue == TrackQueueStateType::Full) {
           menu.addAction(QIcon::fromTheme("list-add"), "Add to Queue", this,
                          [this, selected]() {
                            for (const QModelIndex &index : selected)
@@ -188,26 +188,13 @@ void TrackListView::setTracks(const QList<TrackData> &tracks) {
   m_model->setTracks(tracks);
 }
 
-void TrackListView::insertTracks(const QList<TrackData> &tracks,
-                                 int startIndex) {
-  m_model->insertTracks(tracks, startIndex);
-}
-
-void TrackListView::removeTracks(int startIndex, int count) {
-  m_model->removeTracks(startIndex, count);
-}
-
 const QList<TrackData> &TrackListView::tracks() const {
   return m_model->tracks();
 }
 
-void TrackListView::setHighlightedTrackId(const QString &id) {
+void TrackListView::setHighlightedRow(int row) {
   m_view->selectionModel()->clear();
-  m_model->setHighlightedTrackId(id);
-}
-
-QString TrackListView::highlightedTrackId() const {
-  return m_model->highlightedTrackId();
+  m_model->setHighlightedRow(row);
 }
 
 void TrackListView::scrollToTop() { m_view->scrollToTop(); }

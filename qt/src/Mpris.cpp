@@ -121,14 +121,8 @@ public:
     });
     connect(state, &AppState::shuffleBeforePlayingAllChanged, this,
             [this](bool) { propertyChanged("Shuffle", shuffle()); });
-    connect(state, &AppState::queueTracksChanged, this,
-            [this](const QList<TrackData> &) { updateNavigationProperties(); });
-    connect(state, &AppState::queueTracksAdded, this,
-            [this](const QList<TrackData> &, int) {
-              updateNavigationProperties();
-            });
-    connect(state, &AppState::queueTracksRemoved, this,
-            [this](int, int) { updateNavigationProperties(); });
+    connect(state, &AppState::trackStateChanged, this,
+            [this](const TrackQueueState &) { updateNavigationProperties(); });
     connect(state, &AppState::queueIndexChanged, this,
             [this](int) { updateNavigationProperties(); });
   }

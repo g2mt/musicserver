@@ -57,11 +57,7 @@ MusicPlayer::MusicPlayer(QWidget *parent)
           &MusicPlayer::updateVolumeFromState);
   connect(state, &AppState::repeatChanged, this,
           &MusicPlayer::updateRepeatFromState);
-  connect(state, &AppState::queueTracksChanged, this,
-          &MusicPlayer::updateQueueNavigation);
-  connect(state, &AppState::queueTracksAdded, this,
-          &MusicPlayer::updateQueueNavigation);
-  connect(state, &AppState::queueTracksRemoved, this,
+  connect(state, &AppState::trackStateChanged, this,
           &MusicPlayer::updateQueueNavigation);
   connect(state, &AppState::queueIndexChanged, this,
           &MusicPlayer::updateQueueNavigation);

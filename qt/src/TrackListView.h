@@ -7,6 +7,7 @@
 #include <QWidget>
 
 #include "TrackData.h"
+#include "TrackQueueState.h"
 
 class QListView;
 class TrackListModel;
@@ -14,21 +15,18 @@ class TrackListModel;
 class TrackListView : public QWidget {
   Q_OBJECT
 public:
-  enum class Action { Enqueue, Unqueue };
-
-  explicit TrackListView(Action action, QWidget *parent = nullptr);
+  explicit TrackListView(TrackQueueStateType targetQueue,
+                         QWidget *parent = nullptr);
 
   void setTracks(const QList<TrackData> &tracks);
-  void insertTracks(const QList<TrackData> &tracks, int startIndex);
-  void removeTracks(int startIndex, int count);
   const QList<TrackData> &tracks() const;
-  void setHighlightedTrackId(const QString &id);
-  QString highlightedTrackId() const;
+  void setHighlightedRow(int row);
   void scrollToTop();
   void scrollToRow(int row);
 
 signals:
-  void playRequested(const TrackData &track, int row);
+  void playRequested(const TrackData &track, int row,
+                     TrackQueueStateType targetQueue);
   void enqueueRequested(const TrackData &track);
   void unqueueRequested(int row);
   void removeAllRequested();
@@ -40,7 +38,7 @@ private:
   void fetchCover(const QString &trackId);
   void onForgetFinished();
 
-  Action m_action;
+  TrackQueueStateType m_targetQueue;
   QListView *m_view = nullptr;
   TrackListModel *m_model = nullptr;
   QFutureWatcher<QJsonDocument> *m_forgetWatcher = nullptr;

@@ -107,16 +107,7 @@ AppMainWindow::AppMainWindow(QWidget *parent)
           });
 
   connect(state, &AppState::currentTrackChanged, this,
-          [this, state](const TrackData &track) {
-            updateWindowTitle(track.name);
-            if (track.id != state->highlightedTrackId())
-              state->setHighlightedTrackId(QString());
-          });
-
-  connect(state, &AppState::highlightedTrackIdChanged, this,
-          [this](const QString &id) {
-            m_trackListView->setHighlightedTrackId(id);
-          });
+          [this](const TrackData &track) { updateWindowTitle(track.name); });
 
   connect(state, &AppState::leftTabChanged, this, [this](LeftTab tab) {
     m_leftStack->setCurrentIndex(static_cast<int>(tab));
@@ -129,31 +120,35 @@ AppMainWindow::AppMainWindow(QWidget *parent)
   connect(state, &AppState::queueCollapsedChanged, this,
           [this](bool collapsed) { m_queueListView->setVisible(!collapsed); });
 
-  connect(state, &AppState::queueTracksChanged, this,
-          [this](const QList<TrackData> &tracks) {
-            m_queueListView->setTracks(tracks);
-            m_rightPanel->setVisible(!tracks.isEmpty());
+  connect(state, &AppState::trackStateChanged, this,
+          [this](const TrackQueueState &trackState) {
+            if (trackState.type == TrackQueueStateType::Queued) {
+              m_queueListView->setTracks(trackState.data);
+              m_rightPanel->setVisible(!trackState.data.isEmpty());
+            } else {
+              m_queueListView->setTracks({});
+              m_rightPanel->setVisible(false);
+            }
+            updateTrackHighlights();
           });
 
-  connect(state, &AppState::queueTracksAdded, this,
-          [this](const QList<TrackData> &tracks, int startIndex) {
-            m_queueListView->insertTracks(tracks, startIndex);
-            m_rightPanel->setVisible(true);
-          });
+  connect(state, &AppState::queueIndexChanged, this,
+          [this](int) { updateTrackHighlights(); });
+}
 
-  connect(state, &AppState::queueTracksRemoved, this,
-          [this, state](int startIndex, int count) {
-            m_queueListView->removeTracks(startIndex, count);
-            m_rightPanel->setVisible(!state->queueTracks().isEmpty());
-          });
+void AppMainWindow::updateTrackHighlights() {
+  const TrackQueueState trackState = AppState::instance()->trackState();
+  const bool queued = trackState.type == TrackQueueStateType::Queued;
 
-  connect(state, &AppState::queueIndexChanged, this, [this, state](int index) {
-    const QList<TrackData> tracks = state->queueTracks();
-    const QString id =
-        (index >= 0 && index < tracks.size()) ? tracks.at(index).id : QString();
-    m_queueListView->setHighlightedTrackId(id);
-    m_queueListView->scrollToRow(index);
-  });
+  m_trackListView->setHighlightedRow(queued ? -1 : trackState.index);
+  m_queueListView->setHighlightedRow(queued ? trackState.index : -1);
+
+  if (trackState.index >= 0) {
+    if (queued)
+      m_queueListView->scrollToRow(trackState.index);
+    else
+      m_trackListView->scrollToRow(trackState.index);
+  }
 }
 
 void AppMainWindow::updateWindowTitle(const QString &musicTitle) {
@@ -333,15 +328,15 @@ void AppMainWindow::setupLeftPanel() {
   QVBoxLayout *tracksLayout = new QVBoxLayout(m_tracksTab);
   tracksLayout->setContentsMargins(0, 0, 0, 0);
 
-  m_trackListView = new TrackListView(TrackListView::Action::Enqueue, this);
+  m_trackListView = new TrackListView(TrackQueueStateType::Full, this);
   connect(
       m_trackListView, &TrackListView::statusMessage, this,
       [this](const QString &message) { statusBar()->showMessage(message); });
 
   connect(m_trackListView, &TrackListView::playRequested, this,
-          [this](const TrackData &track, int) {
+          [](const TrackData &track, int, TrackQueueStateType) {
             AppState *state = AppState::instance();
-            state->setHighlightedTrackId(track.id);
+            state->setTrackStateIndex(-1);
             state->setCurrentTrack(track);
             state->setIsPlaying(true);
           });
@@ -457,7 +452,7 @@ void AppMainWindow::setupRightPanel() {
   headerLayout->addStretch();
   rightLayout->addWidget(header);
 
-  m_queueListView = new TrackListView(TrackListView::Action::Unqueue, this);
+  m_queueListView = new TrackListView(TrackQueueStateType::Queued, this);
   connect(
       m_queueListView, &TrackListView::statusMessage, this,
       [this](const QString &message) { statusBar()->showMessage(message); });
@@ -467,8 +462,12 @@ void AppMainWindow::setupRightPanel() {
           [state](int row) { state->queueRemove(row); });
 
   connect(m_queueListView, &TrackListView::playRequested, this,
-          [state](const TrackData &track, int row) {
-            state->setQueueIndex(row);
+          [this, state](const TrackData &track, int row, TrackQueueStateType) {
+            if (state->trackState().type == TrackQueueStateType::Queued)
+              state->setTrackStateIndex(row);
+            else
+              state->setTrackState(
+                  {TrackQueueStateType::Queued, m_queueListView->tracks(), row});
             state->setCurrentTrack(track);
             state->setIsPlaying(true);
           });
@@ -695,10 +694,12 @@ void AppMainWindow::onSearchResultFinished() {
   qDebug() << "onSearchResultFinished: loaded" << tracks.size() << "tracks";
 
   m_trackListView->setTracks(tracks);
-  AppState::instance()->setHighlightedTrackId(QString());
+  AppState *state = AppState::instance();
+  if (state->trackState().type == TrackQueueStateType::Full)
+    state->setTrackState({TrackQueueStateType::Full, tracks, -1});
+  updateTrackHighlights();
   statusBar()->showMessage(QString("Loaded %1 tracks").arg(tracks.size()));
 
-  AppState *state = AppState::instance();
   QJsonObject filters = obj["filters"].toObject();
   state->setResultSort(filters["sort"].toString(),
                        filters["desc"].toString() == "1");

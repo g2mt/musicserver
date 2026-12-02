@@ -34,7 +34,7 @@ QVariant TrackListModel::data(const QModelIndex &index, int role) const {
   case TrackDataRole:
     return QVariant::fromValue(track);
   case HighlightedRole:
-    return !m_highlightedTrackId.isEmpty() && track.id == m_highlightedTrackId;
+    return index.row() == m_highlightedRow;
   case Qt::DisplayRole:
     return track.name;
   default:
@@ -45,6 +45,7 @@ QVariant TrackListModel::data(const QModelIndex &index, int role) const {
 void TrackListModel::setTracks(const QList<TrackData> &tracks) {
   beginResetModel();
   m_tracks = tracks;
+  m_highlightedRow = -1;
   m_covers.clear();
   m_coverRequested.clear();
   for (int i = 0; i < tracks.size(); ++i) {
@@ -52,37 +53,6 @@ void TrackListModel::setTracks(const QList<TrackData> &tracks) {
   }
   rebuildRowByTrackId();
   endResetModel();
-}
-
-void TrackListModel::insertTracks(const QList<TrackData> &tracks,
-                                  int startIndex) {
-  if (tracks.isEmpty())
-    return;
-  startIndex = qBound(0, startIndex, m_tracks.size());
-
-  beginInsertRows(QModelIndex(), startIndex, startIndex + tracks.size() - 1);
-  for (int i = 0; i < tracks.size(); ++i) {
-    m_tracks.insert(startIndex + i, tracks.at(i));
-    m_covers.insert(startIndex + i, QPixmap());
-  }
-  m_coverRequested.clear();
-  rebuildRowByTrackId();
-  endInsertRows();
-}
-
-void TrackListModel::removeTracks(int startIndex, int count) {
-  if (count <= 0 || startIndex < 0 || startIndex >= m_tracks.size())
-    return;
-  count = qMin(count, m_tracks.size() - startIndex);
-
-  beginRemoveRows(QModelIndex(), startIndex, startIndex + count - 1);
-  for (int i = 0; i < count; ++i) {
-    m_tracks.removeAt(startIndex);
-    m_covers.removeAt(startIndex);
-  }
-  m_coverRequested.clear();
-  rebuildRowByTrackId();
-  endRemoveRows();
 }
 
 void TrackListModel::rebuildRowByTrackId() {
@@ -94,29 +64,23 @@ void TrackListModel::rebuildRowByTrackId() {
   }
 }
 
-void TrackListModel::setHighlightedTrackId(const QString &id) {
-  if (m_highlightedTrackId == id)
+void TrackListModel::setHighlightedRow(int row) {
+  if (row < 0 || row >= m_tracks.size())
+    row = -1;
+  if (m_highlightedRow == row)
     return;
 
-  const int oldRow = m_highlightedTrackId.isEmpty()
-                         ? -1
-                         : m_rowByTrackId.value(m_highlightedTrackId, -1);
-  const int newRow = id.isEmpty() ? -1 : m_rowByTrackId.value(id, -1);
+  const int oldRow = m_highlightedRow;
+  m_highlightedRow = row;
 
-  m_highlightedTrackId = id;
-
-  if (oldRow >= 0) {
+  if (oldRow >= 0 && oldRow < m_tracks.size()) {
     const QModelIndex idx = index(oldRow);
     emit dataChanged(idx, idx, {HighlightedRole});
   }
-  if (newRow >= 0 && newRow != oldRow) {
-    const QModelIndex idx = index(newRow);
+  if (row >= 0) {
+    const QModelIndex idx = index(row);
     emit dataChanged(idx, idx, {HighlightedRole});
   }
-}
-
-QString TrackListModel::highlightedTrackId() const {
-  return m_highlightedTrackId;
 }
 
 void TrackListModel::setCoverPixmap(const QString &trackId,

@@ -30,10 +30,7 @@ public:
                 int role = Qt::DisplayRole) const override;
 
   void setTracks(const QList<TrackData> &tracks);
-  void insertTracks(const QList<TrackData> &tracks, int startIndex);
-  void removeTracks(int startIndex, int count);
-  void setHighlightedTrackId(const QString &id);
-  QString highlightedTrackId() const;
+  void setHighlightedRow(int row);
   void setCoverPixmap(const QString &trackId, const QPixmap &pixmap);
   void ensureCoverLoaded(int row);
   const QList<TrackData> &tracks() const;
@@ -50,6 +47,6 @@ private:
   QList<TrackData> m_tracks;
   QList<QPixmap> m_covers;
   QSet<int> m_coverRequested;
-  QString m_highlightedTrackId;
+  int m_highlightedRow = -1;
   QHash<QString, int> m_rowByTrackId;
 };

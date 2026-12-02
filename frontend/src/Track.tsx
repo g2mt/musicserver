@@ -57,7 +57,10 @@ export function Track({
           icon={faPlay}
           onClick={() => {
             if (position !== undefined) {
-              c.queue.setTrackState((prev) => ({ ...prev, index: position.index }));
+              c.queue.setTrackState((prev) => ({
+                ...prev,
+                index: position.type === "full" ? null : position.index,
+              }));
             }
             c.as.setCurrentTrack(track);
           }}
@@ -143,7 +146,10 @@ export function Track({
           onClick={(e) => {
             e.preventDefault();
             if (position !== undefined) {
-              c.queue.setTrackState((prev) => ({ ...prev, index: position.index }));
+              c.queue.setTrackState((prev) => ({
+                ...prev,
+                index: position.type === "full" ? null : position.index,
+              }));
             }
             c.as.setCurrentTrack(track);
           }}

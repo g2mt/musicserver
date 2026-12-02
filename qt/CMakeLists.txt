@@ -75,6 +75,7 @@ set(QT_HEADERS
   src/TrackListView.h
   src/TrackData.h
   src/TrackNavigationMenu.h
+  src/TrackQueueState.h
   src/Bookmark.h
 )
 

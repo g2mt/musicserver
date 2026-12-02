@@ -9,6 +9,7 @@
 
 #include "Bookmark.h"
 #include "TrackData.h"
+#include "TrackQueueState.h"
 
 enum class LeftTab { Tracks, Bookmarks, Files, Settings };
 enum class RepeatMode { None, Track, Queue };
@@ -36,8 +37,7 @@ public:
   int resultLimit() const;
 
   // Queue state
-  QList<TrackData> queueTracks() const;
-  int queueIndex() const;
+  TrackQueueState trackState() const;
   bool canNext() const;
   bool canPrev() const;
 
@@ -47,7 +47,6 @@ public:
   bool queueCollapsed() const;
   bool shuffleBeforePlayingAll() const;
   int searchHistoryLimit() const;
-  QString highlightedTrackId() const;
 
   // File browser
   QStringList fbPath() const;
@@ -81,8 +80,8 @@ public slots:
   void setResultLimit(int limit);
 
   // Queue
-  void setQueueTracks(const QList<TrackData> &tracks);
-  void setQueueIndex(int index);
+  void setTrackState(const TrackQueueState &state);
+  void setTrackStateIndex(int index);
   void queueAddAll(const QList<TrackData> &tracks);
   void queueRemove(int index);
   void queueClear();
@@ -97,7 +96,6 @@ public slots:
   void setQueueCollapsed(bool collapsed);
   void setShuffleBeforePlayingAll(bool shuffle);
   void setSearchHistoryLimit(int limit);
-  void setHighlightedTrackId(const QString &id);
 
   // File browser
   void setFbPath(const QStringList &path);
@@ -134,9 +132,7 @@ signals:
   void resultLimitChanged(int limit);
 
   // Queue
-  void queueTracksChanged(const QList<TrackData> &tracks);
-  void queueTracksAdded(const QList<TrackData> &tracks, int startIndex);
-  void queueTracksRemoved(int startIndex, int count);
+  void trackStateChanged(const TrackQueueState &state);
   void queueIndexChanged(int index);
 
   // UI
@@ -145,7 +141,6 @@ signals:
   void queueCollapsedChanged(bool collapsed);
   void shuffleBeforePlayingAllChanged(bool shuffle);
   void searchHistoryLimitChanged(int limit);
-  void highlightedTrackIdChanged(const QString &id);
 
   // File browser
   void fbPathChanged(const QStringList &path);
@@ -180,8 +175,7 @@ private:
   int m_resultLimit = -1;
 
   // Queue
-  QList<TrackData> m_queueTracks;
-  int m_queueIndex = -1;
+  TrackQueueState m_trackState;
 
   // UI
   LeftTab m_leftTab = LeftTab::Tracks;
@@ -189,7 +183,6 @@ private:
   bool m_queueCollapsed = false;
   bool m_shuffleBeforePlayingAll = true;
   int m_searchHistoryLimit = 10;
-  QString m_highlightedTrackId;
 
   // File browser
   QStringList m_fbPath;

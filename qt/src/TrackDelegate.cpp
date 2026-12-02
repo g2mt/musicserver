@@ -13,7 +13,9 @@ TrackDelegate::TrackDelegate(QObject *parent) : QStyledItemDelegate(parent) {}
 
 void TrackDelegate::setModel(TrackListModel *model) { m_model = model; }
 
-void TrackDelegate::setAction(Action action) { m_action = action; }
+void TrackDelegate::setTargetQueue(TrackQueueStateType targetQueue) {
+  m_targetQueue = targetQueue;
+}
 
 QRect TrackDelegate::actionButtonRect(
     const QStyleOptionViewItem &option) const {
@@ -98,15 +100,14 @@ void TrackDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
       painter->fontMetrics().elidedText(subText, Qt::ElideRight, textWidth));
 
   // Enqueue (+) / unqueue (-) action button
-  QIcon actionIcon = m_action == Action::Enqueue
-                         ? QIcon::fromTheme("list-add")
-                         : QIcon::fromTheme("list-remove");
+  const bool enqueue = m_targetQueue == TrackQueueStateType::Full;
+  QIcon actionIcon = enqueue ? QIcon::fromTheme("list-add")
+                             : QIcon::fromTheme("list-remove");
   painter->setPen(Qt::gray);
   painter->setBrush(option.palette.button());
   painter->drawRoundedRect(buttonRect, 4, 4);
   if (actionIcon.isNull()) {
-    painter->drawText(buttonRect, Qt::AlignCenter,
-                      m_action == Action::Enqueue ? "+" : "-");
+    painter->drawText(buttonRect, Qt::AlignCenter, enqueue ? "+" : "-");
   } else {
     actionIcon.paint(painter, buttonRect.adjusted(3, 3, -3, -3));
   }

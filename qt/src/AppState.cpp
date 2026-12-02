@@ -9,7 +9,9 @@
 
 AppState *AppState::s_instance = nullptr;
 
-AppState::AppState(QObject *parent) : QObject(parent) {}
+AppState::AppState(QObject *parent) : QObject(parent) {
+  qRegisterMetaType<TrackQueueState>("TrackQueueState");
+}
 
 AppState *AppState::instance() {
   if (!s_instance)
@@ -128,89 +130,80 @@ void AppState::setResultLimit(int limit) {
 
 // --- Queue ---
 
-QList<TrackData> AppState::queueTracks() const { return m_queueTracks; }
-int AppState::queueIndex() const { return m_queueIndex; }
+TrackQueueState AppState::trackState() const { return m_trackState; }
 
 bool AppState::canNext() const {
   if (m_repeat == RepeatMode::Track)
     return !m_currentTrack.id.isEmpty() || !m_currentTrack.path.isEmpty();
-  const int nextIdx = m_queueIndex + 1;
-  return !m_queueTracks.isEmpty() &&
-         (nextIdx < m_queueTracks.size() || m_repeat == RepeatMode::Queue);
+  const int nextIdx = m_trackState.index + 1;
+  return !m_trackState.data.isEmpty() &&
+         (nextIdx < m_trackState.data.size() ||
+          m_repeat == RepeatMode::Queue);
 }
 
-bool AppState::canPrev() const { return m_queueIndex > 0; }
+bool AppState::canPrev() const { return m_trackState.index > 0; }
 
-void AppState::setQueueTracks(const QList<TrackData> &tracks) {
-  m_queueTracks = tracks;
-  emit queueTracksChanged(tracks);
+void AppState::setTrackState(const TrackQueueState &state) {
+  const bool indexChanged = m_trackState.index != state.index;
+  m_trackState = state;
+  emit trackStateChanged(m_trackState);
+  if (indexChanged)
+    emit queueIndexChanged(m_trackState.index);
 }
 
-void AppState::setQueueIndex(int index) {
-  if (m_queueIndex == index)
+void AppState::setTrackStateIndex(int index) {
+  if (m_trackState.index == index)
     return;
-  m_queueIndex = index;
+  m_trackState.index = index;
   emit queueIndexChanged(index);
 }
 
 void AppState::queueAddAll(const QList<TrackData> &tracks) {
   if (tracks.isEmpty())
     return;
-  const int startIndex = m_queueTracks.size();
-  m_queueTracks.append(tracks);
-  emit queueTracksAdded(tracks, startIndex);
+
+  TrackQueueState next;
+  next.type = TrackQueueStateType::Queued;
+  if (m_trackState.type == TrackQueueStateType::Queued)
+    next.data = m_trackState.data;
+  next.data.append(tracks);
+  next.index = -1;
+  setTrackState(next);
 }
 
 void AppState::queueRemove(int index) {
-  if (index < 0 || index >= m_queueTracks.size())
+  if (m_trackState.type == TrackQueueStateType::Full) {
+    setTrackState({TrackQueueStateType::Queued, {}, -1});
     return;
-  m_queueTracks.removeAt(index);
-  emit queueTracksRemoved(index, 1);
-  if (m_queueIndex == index) {
-    m_queueIndex = -1;
-    emit queueIndexChanged(-1);
-  } else if (m_queueIndex > index) {
-    m_queueIndex--;
-    emit queueIndexChanged(m_queueIndex);
   }
+  if (index < 0 || index >= m_trackState.data.size())
+    return;
+
+  TrackQueueState next = m_trackState;
+  next.data.removeAt(index);
+  if (next.index == index)
+    next.index = -1;
+  else if (next.index > index)
+    next.index--;
+  setTrackState(next);
 }
 
 void AppState::queueClear() {
-  m_queueTracks.clear();
-  m_queueIndex = -1;
-  emit queueTracksChanged(m_queueTracks);
-  emit queueIndexChanged(-1);
+  setTrackState({TrackQueueStateType::Queued, {}, -1});
 }
 
 void AppState::queueShuffle() {
-  if (m_queueTracks.size() < 2)
+  if (m_trackState.type != TrackQueueStateType::Queued ||
+      m_trackState.data.size() < 2)
     return;
 
-  QList<TrackData> tracks = m_queueTracks;
+  QList<TrackData> tracks = m_trackState.data;
   for (int i = tracks.size() - 1; i > 0; --i) {
     const int j = QRandomGenerator::global()->bounded(i + 1);
     tracks.swapItemsAt(i, j);
   }
 
-  // Keep the queue pointing at the currently playing track, if present.
-  int newIndex = -1;
-  for (int i = 0; i < tracks.size(); ++i) {
-    const bool idMatches =
-        !m_currentTrack.id.isEmpty() && tracks[i].id == m_currentTrack.id;
-    const bool pathMatches =
-        !m_currentTrack.path.isEmpty() && tracks[i].path == m_currentTrack.path;
-    if (idMatches || pathMatches) {
-      newIndex = i;
-      break;
-    }
-  }
-
-  m_queueTracks = tracks;
-  if (newIndex != m_queueIndex) {
-    m_queueIndex = newIndex;
-    emit queueIndexChanged(newIndex);
-  }
-  emit queueTracksChanged(m_queueTracks);
+  setTrackState({TrackQueueStateType::Queued, tracks, -1});
 }
 
 void AppState::queuePlayAll(const QList<TrackData> &tracks) {
@@ -225,10 +218,7 @@ void AppState::queuePlayAll(const QList<TrackData> &tracks) {
     }
   }
 
-  m_queueTracks = toPlay;
-  emit queueTracksChanged(m_queueTracks);
-  m_queueIndex = 0;
-  emit queueIndexChanged(0);
+  setTrackState({TrackQueueStateType::Queued, toPlay, 0});
   setCurrentTrack(toPlay[0]);
   setIsPlaying(true);
 }
@@ -242,32 +232,27 @@ void AppState::queueNext() {
     return;
   }
 
-  int nextIdx = m_queueIndex + 1;
-  if (nextIdx >= m_queueTracks.size()) {
-    if (m_repeat == RepeatMode::Queue && !m_queueTracks.isEmpty()) {
+  int nextIdx = m_trackState.index + 1;
+  if (nextIdx >= m_trackState.data.size()) {
+    if (m_repeat == RepeatMode::Queue && !m_trackState.data.isEmpty()) {
       nextIdx = 0;
     } else {
-      if (m_queueIndex != -1) {
-        m_queueIndex = -1;
-        emit queueIndexChanged(-1);
-      }
+      setTrackStateIndex(-1);
       setIsPlaying(false);
       return;
     }
   }
 
-  m_queueIndex = nextIdx;
-  setCurrentTrack(m_queueTracks[nextIdx]);
-  emit queueIndexChanged(nextIdx);
+  setTrackStateIndex(nextIdx);
+  setCurrentTrack(m_trackState.data[nextIdx]);
 }
 
 void AppState::queuePrev() {
-  const int prevIdx = m_queueIndex - 1;
-  if (prevIdx < 0 || prevIdx >= m_queueTracks.size())
+  const int prevIdx = m_trackState.index - 1;
+  if (prevIdx < 0 || prevIdx >= m_trackState.data.size())
     return;
-  m_queueIndex = prevIdx;
-  setCurrentTrack(m_queueTracks[prevIdx]);
-  emit queueIndexChanged(prevIdx);
+  setTrackStateIndex(prevIdx);
+  setCurrentTrack(m_trackState.data[prevIdx]);
 }
 
 // --- UI ---
@@ -279,7 +264,6 @@ bool AppState::shuffleBeforePlayingAll() const {
   return m_shuffleBeforePlayingAll;
 }
 int AppState::searchHistoryLimit() const { return m_searchHistoryLimit; }
-QString AppState::highlightedTrackId() const { return m_highlightedTrackId; }
 
 void AppState::setLeftTab(LeftTab tab) {
   if (m_leftTab == tab)
@@ -314,13 +298,6 @@ void AppState::setSearchHistoryLimit(int limit) {
     return;
   m_searchHistoryLimit = limit;
   emit searchHistoryLimitChanged(limit);
-}
-
-void AppState::setHighlightedTrackId(const QString &id) {
-  if (m_highlightedTrackId == id)
-    return;
-  m_highlightedTrackId = id;
-  emit highlightedTrackIdChanged(id);
 }
 
 // --- File browser ---
