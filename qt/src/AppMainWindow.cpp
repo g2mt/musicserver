@@ -545,6 +545,9 @@ void AppMainWindow::setupShortcuts() {
       new QShortcut(QKeySequence(Qt::ALT | Qt::Key_Right), this);
   connect(forwardShortcut, &QShortcut::activated, this,
           [this]() { navigateSearchHistory(1); });
+
+  auto *quitShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q), this);
+  connect(quitShortcut, &QShortcut::activated, this, [this]() { close(); });
 }
 
 void AppMainWindow::resizeEvent(QResizeEvent *event) {
