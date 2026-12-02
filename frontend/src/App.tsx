@@ -206,10 +206,16 @@ export function App() {
             toast.warn(<>No tracks found</>);
           } else {
             setFullTracks([]);
+            c.queue.setTrackState((prev) =>
+              "full" in prev ? { full: [] } : prev,
+            );
             setHashSearchQuery(c.searchQuery); // save on empty
           }
         } else {
           setFullTracks(data);
+          c.queue.setTrackState((prev) =>
+            "full" in prev ? { full: data } : prev,
+          );
           setHashSearchQuery(c.searchQuery); // save on success
           c.oldSearchQuery.current = null;
         }
@@ -351,9 +357,11 @@ export function App() {
   };
 
   // Track queue ui
+  const queuedTracks =
+    "queued" in c.queue.trackState ? c.queue.trackState.queued : [];
   const trackQueue = c.queueCollapsed ? null : (
     <TrackList
-      tracks={c.queue.tracks}
+      tracks={queuedTracks}
       parentElement={appRightSide}
       act={"unqueue"}
       queue={c.queue}
@@ -576,7 +584,7 @@ export function App() {
           </div>
           <div
             id="app-right-side"
-            style={{ display: c.queue.tracks.length > 0 ? "block" : "none" }}
+            style={{ display: queuedTracks.length > 0 ? "block" : "none" }}
             ref={appRightSide}
           >
             <div className="tab-bar">

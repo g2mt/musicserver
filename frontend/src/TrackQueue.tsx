@@ -18,9 +18,13 @@ export interface SerializedTrackQueue {
   repeat: "track" | "queue" | null;
 }
 
+export type TrackQueueTracks =
+  | { queued: TrackData[] }
+  | { full: TrackData[] };
+
 export interface TrackQueue {
-  tracks: TrackData[];
-  setTracks: Dispatch<SetStateAction<TrackData[]>>;
+  trackState: TrackQueueTracks;
+  setTrackState: Dispatch<SetStateAction<TrackQueueTracks>>;
   index: number | null;
   setIndex: Dispatch<SetStateAction<number | null>>;
   add: (track: TrackData | TrackData[]) => void;
@@ -37,7 +41,10 @@ export interface TrackQueue {
 }
 
 export function useTrackQueue(as: AudioState): TrackQueue {
-  const [tracks, setTracks] = useState<TrackData[]>([]);
+  const [trackState, setTrackState] = useState<TrackQueueTracks>({ full: [] });
+  const queuedTracks = "queued" in trackState ? trackState.queued : [];
+  const activeTracks =
+    "queued" in trackState ? trackState.queued : trackState.full;
   const [index, setIndex] = useState<number | null>(null);
   const [trackNavigated, setTrackNavigated] = useState(false);
   const [repeat, setRepeat] = useState<"track" | "queue" | null>(null);
@@ -47,7 +54,7 @@ export function useTrackQueue(as: AudioState): TrackQueue {
       console.log("_requestSaveTrackQueue called");
       window._native_audio_bridge?.saveTrackQueue(
         JSON.stringify({
-          paths: tracks.map((track) => track.path),
+          paths: queuedTracks.map((track) => track.path),
           index,
           repeat,
         }),
@@ -59,66 +66,85 @@ export function useTrackQueue(as: AudioState): TrackQueue {
   });
 
   return {
-    tracks,
-    setTracks,
+    trackState,
+    setTrackState,
     index,
     setIndex,
     add: (track: TrackData | TrackData[]) => {
+      if ("full" in trackState) {
+        setIndex(null);
+      }
       if (Array.isArray(track)) {
-        setTracks((prev) => [...prev, ...track]);
+        setTrackState((prev) => ({
+          queued: [...("queued" in prev ? prev.queued : []), ...track],
+        }));
       } else {
-        setTracks((prev) => [...prev, track]);
+        setTrackState((prev) => ({
+          queued: [...("queued" in prev ? prev.queued : []), track],
+        }));
       }
     },
     remove: (toRemove?: number) => {
+      if ("full" in trackState) {
+        setTrackState({ queued: [] });
+        setIndex(null);
+        return;
+      }
       if (typeof toRemove === "number") {
-        setTracks((prev) => prev.filter((_, i) => i !== toRemove));
+        setTrackState((prev) => ({
+          queued: ("queued" in prev ? prev.queued : []).filter(
+            (_, i) => i !== toRemove,
+          ),
+        }));
         if (index !== null && index < toRemove) {
           setIndex((prev) => (prev ?? 1) - 1);
         } else if (index === toRemove) {
           setIndex(null);
         }
       } else {
-        setTracks([]);
+        setTrackState({ queued: [] });
         setIndex(null);
       }
     },
     canPrev: () => {
       const prevIndex = (index ?? 0) - 1;
-      return tracks.length > 0 && prevIndex >= 0;
+      return activeTracks.length > 0 && prevIndex >= 0;
     },
     prev: () => {
       const prevIndex = (index ?? 0) - 1;
-      if (tracks.length > 0 && prevIndex >= 0) {
-        setTrackNavigated(true);
+      if (activeTracks.length > 0 && prevIndex >= 0) {
+        if ("queued" in trackState) setTrackNavigated(true);
         setIndex(prevIndex);
-        as.setCurrentTrack(tracks[prevIndex]);
+        as.setCurrentTrack(activeTracks[prevIndex]);
       }
     },
     canNext: () => {
       if (repeat === "track") return as.currentTrack !== null;
       const nextIndex = (index ?? -1) + 1;
       return (
-        tracks.length > 0 && (nextIndex < tracks.length || repeat === "queue")
+        activeTracks.length > 0 &&
+        (nextIndex < activeTracks.length || repeat === "queue")
       );
     },
     next: () => {
       const nextIndex = (index ?? -1) + 1;
       if (repeat === "track") {
-        setTrackNavigated(true);
+        if ("queued" in trackState) setTrackNavigated(true);
         as.repeated.current = true;
-      } else if (repeat === "queue" && nextIndex >= tracks.length) {
-        setTrackNavigated(true);
+      } else if (
+        repeat === "queue" &&
+        activeTracks.length > 0 &&
+        nextIndex >= activeTracks.length
+      ) {
+        if ("queued" in trackState) setTrackNavigated(true);
         setIndex(0);
-        as.setCurrentTrack(tracks[0]);
-      } else if (tracks.length > 0 && nextIndex < tracks.length) {
-        setTrackNavigated(true);
+        as.setCurrentTrack(activeTracks[0]);
+      } else if (activeTracks.length > 0 && nextIndex < activeTracks.length) {
+        if ("queued" in trackState) setTrackNavigated(true);
         setIndex(nextIndex);
-        as.setCurrentTrack(tracks[nextIndex]);
-      } else {
-        if (index !== null) {
-          setIndex(null);
-        }
+        as.setCurrentTrack(activeTracks[nextIndex]);
+      } else if (index !== null) {
+        setIndex(null);
       }
     },
     trackNavigated,

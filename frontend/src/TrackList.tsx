@@ -147,7 +147,9 @@ export function TrackList(props: TrackListProps) {
           </button>
           <button
             className="btn"
-            onClick={() => props.queue.setTracks(shuffled(tracks))}
+            onClick={() =>
+              props.queue.setTrackState({ queued: shuffled(tracks) })
+            }
           >
             <FontAwesomeIcon icon={faShuffle} />
             Shuffle queue
