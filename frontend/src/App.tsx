@@ -207,14 +207,14 @@ export function App() {
           } else {
             setFullTracks([]);
             c.queue.setTrackState((prev) =>
-              "full" in prev ? { full: [] } : prev,
+              prev.type === "full" ? { type: "full", data: [], index: null } : prev,
             );
             setHashSearchQuery(c.searchQuery); // save on empty
           }
         } else {
           setFullTracks(data);
           c.queue.setTrackState((prev) =>
-            "full" in prev ? { full: data } : prev,
+            prev.type === "full" ? { type: "full", data, index: null } : prev,
           );
           setHashSearchQuery(c.searchQuery); // save on success
           c.oldSearchQuery.current = null;
@@ -358,7 +358,7 @@ export function App() {
 
   // Track queue ui
   const queuedTracks =
-    "queued" in c.queue.trackState ? c.queue.trackState.queued : [];
+    c.queue.trackState.type === "queued" ? c.queue.trackState.data : [];
   const trackQueue = c.queueCollapsed ? null : (
     <TrackList
       tracks={queuedTracks}

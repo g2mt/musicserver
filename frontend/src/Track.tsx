@@ -33,17 +33,17 @@ export function getTrackCover(track: TrackData): string {
 export function Track({
   track,
   highlighted,
-  index,
+  position,
   act,
 }: {
   track: TrackData;
   highlighted?: boolean;
-  index?: number;
+  position?: { type: "full" | "queued"; index: number };
   act?: "enqueue" | "unqueue";
 }) {
   const c = useContext(AppContext)!;
   const isHighlighted =
-    highlighted || (index !== undefined && index === c.queue.index);
+    highlighted || (position !== undefined && position.index === c.queue.index);
 
   const [forgotten, setForgotten] = useState(false);
   if (forgotten) {
@@ -57,7 +57,7 @@ export function Track({
         <ContextMenuItem
           icon={faPlay}
           onClick={() => {
-            if (index !== undefined) c.queue.setIndex(index);
+            if (position !== undefined) c.queue.setIndex(position.index);
             c.as.setCurrentTrack(track);
           }}
         >
@@ -141,7 +141,7 @@ export function Track({
           href="#"
           onClick={(e) => {
             e.preventDefault();
-            if (index !== undefined) c.queue.setIndex(index);
+            if (position !== undefined) c.queue.setIndex(position.index);
             c.as.setCurrentTrack(track);
           }}
         >
@@ -188,10 +188,10 @@ export function Track({
           <FontAwesomeIcon icon={faPlus} />
         </button>
       )}
-      {act === "unqueue" && index !== undefined && (
+      {act === "unqueue" && position !== undefined && (
         <button
           className="icon-btn track-queue-btn"
-          onClick={() => c.queue.remove(index)}
+          onClick={() => c.queue.remove(position.index)}
         >
           <FontAwesomeIcon icon={faMinus} />
         </button>
