@@ -59,7 +59,10 @@ export function Track({
             if (position !== undefined) {
               c.queue.setTrackState((prev) => ({
                 ...prev,
-                index: position.type === "full" ? null : position.index,
+                index:
+                  position.type === "full" && prev.type !== "full"
+                    ? null
+                    : position.index,
               }));
             }
             c.as.setCurrentTrack(track);
@@ -148,7 +151,10 @@ export function Track({
             if (position !== undefined) {
               c.queue.setTrackState((prev) => ({
                 ...prev,
-                index: position.type === "full" ? null : position.index,
+                index:
+                  position.type === "full" && prev.type !== "full"
+                    ? null
+                    : position.index,
               }));
             }
             c.as.setCurrentTrack(track);

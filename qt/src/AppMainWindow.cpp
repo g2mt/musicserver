@@ -334,9 +334,11 @@ void AppMainWindow::setupLeftPanel() {
       [this](const QString &message) { statusBar()->showMessage(message); });
 
   connect(m_trackListView, &TrackListView::playRequested, this,
-          [](const TrackData &track, int, TrackQueueStateType) {
+          [](const TrackData &track, int row, TrackQueueStateType) {
             AppState *state = AppState::instance();
-            state->setTrackStateIndex(-1);
+            const int index =
+                state->trackState().type == TrackQueueStateType::Full ? row : -1;
+            state->setTrackStateIndex(index);
             state->setCurrentTrack(track);
             state->setIsPlaying(true);
           });
