@@ -45,7 +45,7 @@ function DirectoryRow({ path, isLocationBar = false }: DirectoryRowProps) {
         title="Scan only this path"
         onClick={(e) => {
           e.preventDefault();
-          rescanFiles(false, path.join("/"));
+          rescanFiles(false, path.join("/")).then(() => c.onRescanned());
         }}
       >
         <FontAwesomeIcon icon={faReceipt} />

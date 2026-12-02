@@ -426,6 +426,8 @@ void AppMainWindow::setupLeftPanel() {
   connect(
       m_fileBrowser, &FileBrowserWidget::statusMessage, this,
       [this](const QString &message) { statusBar()->showMessage(message); });
+  connect(m_fileBrowser, &FileBrowserWidget::scanCompleted, this,
+          [this]() { refreshSearch(); });
 
   // Settings tab
   m_settingsWidget = new SettingsWidget();

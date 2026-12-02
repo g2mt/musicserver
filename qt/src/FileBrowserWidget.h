@@ -20,6 +20,7 @@ public:
 signals:
   void showTracksInPath(const QString &relativePath);
   void statusMessage(const QString &message);
+  void scanCompleted();
 
 private slots:
   void refresh();

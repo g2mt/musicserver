@@ -396,4 +396,5 @@ void FileBrowserWidget::onTrackLoaded() {
 
 void FileBrowserWidget::onScanFinished() {
   emit statusMessage("Scan complete");
+  emit scanCompleted();
 }
