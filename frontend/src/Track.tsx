@@ -34,17 +34,15 @@ export function Track({
   track,
   highlighted,
   position,
-  act,
 }: {
   track: TrackData;
   highlighted?: boolean;
   position?: { type: "full" | "queued"; index: number };
-  act?: "enqueue" | "unqueue";
 }) {
   const c = useContext(AppContext)!;
   const isHighlighted =
     highlighted ||
-    (position !== undefined && position.index === c.queue.trackState.index);
+    (position !== undefined && position.type === c.queue.trackState.type && position.index === c.queue.trackState.index);
 
   const [forgotten, setForgotten] = useState(false);
   if (forgotten) {
@@ -185,7 +183,7 @@ export function Track({
           )}
         </p>
       </div>
-      {act === "enqueue" && (
+      {position?.type === "full" && (
         <button
           className="icon-btn track-queue-btn"
           onClick={() => c.queue.add(track)}
@@ -193,7 +191,7 @@ export function Track({
           <FontAwesomeIcon icon={faPlus} />
         </button>
       )}
-      {act === "unqueue" && position !== undefined && (
+      {position?.type === "queued" && (
         <button
           className="icon-btn track-queue-btn"
           onClick={() => c.queue.remove(position.index)}

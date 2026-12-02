@@ -3,14 +3,16 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   type RefObject,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
 
+import { AppContext } from "src/AppState";
 import { Track } from "src/Track";
 import { type TrackData } from "src/TrackData";
-import type { TrackQueue } from "src/TrackQueue";
+import type { TrackQueueStateType } from "src/TrackQueue";
 import { shuffled } from "src/utils";
 
 import "./TrackList.css";
@@ -18,23 +20,15 @@ import "./TrackList.css";
 const PAGE_SIZE = 50;
 const TRACK_HEIGHT_PX = 72;
 
-type TrackListContainerProps = {}
-  | {
-      act: "enqueue";
-      queue: TrackQueue;
-    }
-  | {
-      act: "unqueue";
-      queue: TrackQueue;
-    };
-
 export type TrackListProps = {
   tracks: TrackData[];
   parentElement: RefObject<HTMLElement | null>;
-} & TrackListContainerProps;
+  targetQueue?: TrackQueueStateType; // "full" means enqueue, "queued" means unqueue
+};
 
 export function TrackList(props: TrackListProps) {
   const { tracks, parentElement } = props;
+  const c = useContext(AppContext)!;
 
   const listRef = useRef<HTMLDivElement>(null);
   const trackRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -64,14 +58,14 @@ export function TrackList(props: TrackListProps) {
   useEffect(() => {
     // Only scroll the queue
     if (
-      props.act === "unqueue" &&
-      props.queue.trackNavigated &&
-      props.queue.trackState.index !== null
+      props.targetQueue === "queued" &&
+      c.queue.trackNavigated &&
+      c.queue.trackState.index !== null
     ) {
-      scrollToTrack(props.queue.trackState.index);
-      props.queue.setTrackNavigated(false);
+      scrollToTrack(c.queue.trackState.index);
+      c.queue.setTrackNavigated(false);
     }
-  }, [props.act === "unqueue" && props.queue.trackNavigated]);
+  }, [props.targetQueue === "queued" && c.queue.trackNavigated]);
 
   // Displayed count
 
@@ -138,16 +132,16 @@ export function TrackList(props: TrackListProps) {
 
   return (
     <div className="track-list" ref={listRef}>
-      {props.act === "unqueue" && (
+      {props.targetQueue === "queued" && (
         <div className="track-list-buttons">
-          <button className="btn" onClick={() => props.queue.remove()}>
+          <button className="btn" onClick={() => c.queue.remove()}>
             <FontAwesomeIcon icon={faMinus} />
             Remove all from queue
           </button>
           <button
             className="btn"
             onClick={() =>
-              props.queue.setTrackState({ type: "queued", data: shuffled(tracks), index: null })
+              c.queue.setTrackState({ type: "queued", data: shuffled(tracks), index: null })
             }
           >
             <FontAwesomeIcon icon={faShuffle} />
@@ -158,15 +152,18 @@ export function TrackList(props: TrackListProps) {
 
       {displayedTracks.map((track, index) => (
         <div
-          key={props.act === "unqueue" ? `${index}-${track.id}` : track.id}
+          key={props.targetQueue === "queued" ? `${index}-${track.id}` : track.id}
           ref={(el) => {
             trackRefs.current[index] = el;
           }}
         >
           <Track
             track={track}
-            position={props.act === "unqueue" ? { type: "queued", index } : undefined}
-            act={props.act}
+            position={
+              props.targetQueue !== undefined
+                ? { type: props.targetQueue, index }
+                : undefined
+            }
           />
         </div>
       ))}

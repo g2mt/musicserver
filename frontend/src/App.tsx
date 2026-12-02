@@ -363,8 +363,7 @@ export function App() {
     <TrackList
       tracks={queuedTracks}
       parentElement={appRightSide}
-      act={"unqueue"}
-      queue={c.queue}
+      targetQueue="queued"
     />
   );
 

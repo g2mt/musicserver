@@ -183,8 +183,7 @@ export function MainTracksTab({
       <TrackList
         tracks={tracks}
         parentElement={parentElement}
-        act={"enqueue"}
-        queue={c.queue}
+        targetQueue="full"
       />
       {controls}
     </div>
