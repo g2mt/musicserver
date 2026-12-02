@@ -1,5 +1,4 @@
 export type KeysOfUnion<T> = T extends T ? keyof T : never;
-export type OptionalUnion<T> = T | { [K in KeysOfUnion<T>]?: never };
 
 export function shuffled<T>(array: T[]): T[] {
   const out = [...array];

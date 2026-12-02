@@ -66,9 +66,8 @@ export function MainTracksTab({
           const tracksToPlay = c.shuffleBeforePlayingAll
             ? shuffled(tracks)
             : tracks;
-          c.queue.setTrackState({ type: "queued", data: tracksToPlay, index: null });
+          c.queue.setTrackState({ type: "queued", data: tracksToPlay, index: 0 });
           c.queue.setTrackNavigated(true);
-          c.queue.setIndex(0);
           c.as.setCurrentTrack(tracksToPlay[0]);
         }
       })

@@ -11,14 +11,14 @@ import {
 import { Track } from "src/Track";
 import { type TrackData } from "src/TrackData";
 import type { TrackQueue } from "src/TrackQueue";
-import { type OptionalUnion, shuffled } from "src/utils";
+import { shuffled } from "src/utils";
 
 import "./TrackList.css";
 
 const PAGE_SIZE = 50;
 const TRACK_HEIGHT_PX = 72;
 
-type TrackListContainerProps = OptionalUnion<
+type TrackListContainerProps = {}
   | {
       act: "enqueue";
       queue: TrackQueue;
@@ -26,8 +26,7 @@ type TrackListContainerProps = OptionalUnion<
   | {
       act: "unqueue";
       queue: TrackQueue;
-    }
->;
+    };
 
 export type TrackListProps = {
   tracks: TrackData[];
@@ -67,9 +66,9 @@ export function TrackList(props: TrackListProps) {
     if (
       props.act === "unqueue" &&
       props.queue.trackNavigated &&
-      props.queue.index !== null
+      props.queue.trackState.index !== null
     ) {
-      scrollToTrack(props.queue.index);
+      scrollToTrack(props.queue.trackState.index);
       props.queue.setTrackNavigated(false);
     }
   }, [props.act === "unqueue" && props.queue.trackNavigated]);

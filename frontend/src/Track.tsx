@@ -43,7 +43,8 @@ export function Track({
 }) {
   const c = useContext(AppContext)!;
   const isHighlighted =
-    highlighted || (position !== undefined && position.index === c.queue.index);
+    highlighted ||
+    (position !== undefined && position.index === c.queue.trackState.index);
 
   const [forgotten, setForgotten] = useState(false);
   if (forgotten) {
@@ -57,7 +58,9 @@ export function Track({
         <ContextMenuItem
           icon={faPlay}
           onClick={() => {
-            if (position !== undefined) c.queue.setIndex(position.index);
+            if (position !== undefined) {
+              c.queue.setTrackState((prev) => ({ ...prev, index: position.index }));
+            }
             c.as.setCurrentTrack(track);
           }}
         >
@@ -141,7 +144,9 @@ export function Track({
           href="#"
           onClick={(e) => {
             e.preventDefault();
-            if (position !== undefined) c.queue.setIndex(position.index);
+            if (position !== undefined) {
+              c.queue.setTrackState((prev) => ({ ...prev, index: position.index }));
+            }
             c.as.setCurrentTrack(track);
           }}
         >
