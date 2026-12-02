@@ -248,7 +248,7 @@ export function App() {
   });
 
   // Track queue
-  c.queue = useTrackQueue(c.as, fullTracks);
+  c.queue = useTrackQueue(c.as);
 
   useEffect(() => {
     window._reloadFromSuspend = () => {
