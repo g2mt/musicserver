@@ -5,8 +5,11 @@
 #include "ProgressWidget.h"
 
 #include <QCheckBox>
+#include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -14,11 +17,15 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QList>
+#include <QMessageBox>
 #include <QPushButton>
+#include <QProcess>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSlider>
 #include <QSpinBox>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QVBoxLayout>
 
 static QString sliderValueText(int raw, int decimals) {
@@ -106,6 +113,102 @@ void SettingsWidget::setupUi() {
   QWidget *generalBody = nullptr;
   QGroupBox *generalSection = makeSection(tr("General Settings"), &generalBody);
   layout->addWidget(generalSection);
+
+  auto *defaultPlayerButton =
+      new QPushButton(tr("Set as Default Music Player"), generalBody);
+  defaultPlayerButton->setIcon(QIcon::fromTheme("audio-x-generic"));
+  generalBody->layout()->addWidget(defaultPlayerButton);
+  connect(defaultPlayerButton, &QPushButton::clicked, this, [this]() {
+#ifdef Q_OS_LINUX
+    QString desktopFilePath;
+    for (const QString &dataLocation :
+         QStandardPaths::standardLocations(
+             QStandardPaths::GenericDataLocation)) {
+      const QString candidate =
+          QDir(dataLocation).filePath("applications/" MS_QT_DESKTOP_FILE);
+      if (QFileInfo::exists(candidate)) {
+        desktopFilePath = candidate;
+        break;
+      }
+    }
+    if (desktopFilePath.isEmpty()) {
+      QMessageBox::warning(this, tr("Default Music Player"),
+                           tr("Music Server desktop entry was not found."));
+      return;
+    }
+
+    // Read the desktop entry directly because QSettings truncates the
+    // semicolon-separated MIME list.
+    QFile desktopFile(desktopFilePath);
+    if (!desktopFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+      QMessageBox::warning(this, tr("Default Music Player"),
+                           tr("Could not read the Music Server desktop entry."));
+      return;
+    }
+
+    bool inDesktopEntry = false;
+    QString mimeTypesValue;
+    while (!desktopFile.atEnd()) {
+      const QString line = QString::fromUtf8(desktopFile.readLine()).trimmed();
+      if (line.startsWith('[') && line.endsWith(']')) {
+        inDesktopEntry = line == "[Desktop Entry]";
+      } else if (inDesktopEntry && line.startsWith("MimeType=")) {
+        mimeTypesValue = line.mid(QStringLiteral("MimeType=").size());
+        break;
+      }
+    }
+    const QStringList mimeTypes =
+        mimeTypesValue.split(';', Qt::SkipEmptyParts);
+    if (mimeTypes.isEmpty()) {
+      QMessageBox::warning(this, tr("Default Music Player"),
+                           tr("No supported music file types were found."));
+      return;
+    }
+    if (QStandardPaths::findExecutable("xdg-mime").isEmpty()) {
+      QMessageBox::warning(this, tr("Default Music Player"),
+                           tr("xdg-mime is not available."));
+      return;
+    }
+
+    const auto answer = QMessageBox::question(
+        this, tr("Set as Default Music Player"),
+        tr("Set Music Server as the default application for supported audio file types?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+      return;
+
+    qDebug() << mimeTypes;
+    for (const QString &mimeType : mimeTypes) {
+      if (QProcess::execute("xdg-mime", {"default", MS_QT_DESKTOP_FILE,
+                                          mimeType}) != 0) {
+        QMessageBox::warning(this, tr("Default Music Player"),
+                             tr("Failed to set the default music player."));
+        return;
+      }
+    }
+    QMessageBox::information(this, tr("Default Music Player"),
+                             tr("Music Server is now the default music player."));
+#elif defined(Q_OS_WIN)
+    const auto answer = QMessageBox::question(
+        this, tr("Set as Default Music Player"),
+        tr("Open Windows Default Apps settings to choose Music Server as your music player?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+      return;
+
+    if (QDesktopServices::openUrl(QUrl("ms-settings:defaultapps"))) {
+      QMessageBox::information(
+          this, tr("Default Music Player"),
+          tr("Choose Music Server in Default Apps to set it as your music player."));
+    } else {
+      QMessageBox::warning(this, tr("Default Music Player"),
+                           tr("Failed to open Windows Default Apps settings."));
+    }
+#else
+    QMessageBox::warning(this, tr("Default Music Player"),
+                         tr("Setting the default music player is unsupported."));
+#endif
+  });
 
   m_shuffleBeforePlayingAllCheck =
       new QCheckBox(tr("Shuffle before playing all tracks"), generalBody);

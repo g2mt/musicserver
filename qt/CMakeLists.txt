@@ -8,6 +8,8 @@ set(MS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 set(MS_GOARCH "amd64" CACHE STRING "Go target architecture (amd64, arm64)")
 set(QT_APP_BINARY "musicserver-qt" CACHE STRING "Qt application binary output name")
+set(MS_QT_DESKTOP_FILE "musicserver-qt.desktop" CACHE STRING
+    "Qt application desktop entry file name")
 set(QT_MIN_VERSION "6.2" CACHE STRING "Minimum Qt version")
 option(MS_ENABLE_MPRIS "Enable MPRIS integration" ON)
 
@@ -85,6 +87,8 @@ if(MS_ENABLE_MPRIS)
 endif()
 
 add_executable(musicserver_qt ${QT_SOURCES} ${QT_HEADERS})
+target_compile_definitions(musicserver_qt PRIVATE
+  "MS_QT_DESKTOP_FILE=\"${MS_QT_DESKTOP_FILE}\"")
 
 if(MS_ENABLE_MPRIS)
   target_compile_definitions(musicserver_qt PRIVATE MS_ENABLE_MPRIS)
@@ -119,7 +123,7 @@ include(GNUInstallDirs)
 set(MS_QT_EXEC ${CMAKE_INSTALL_FULL_BINDIR}/${QT_APP_BINARY})
 configure_file(
   ${CMAKE_CURRENT_SOURCE_DIR}/musicserver-qt.desktop.in
-  ${CMAKE_CURRENT_BINARY_DIR}/musicserver-qt.desktop
+  ${CMAKE_CURRENT_BINARY_DIR}/${MS_QT_DESKTOP_FILE}
   @ONLY
 )
 
@@ -130,5 +134,5 @@ foreach(MS_ICON_SIZE 48 72 96 144 192)
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${MS_ICON_SIZE}x${MS_ICON_SIZE}/apps
     RENAME musicserver-qt.png)
 endforeach()
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/musicserver-qt.desktop
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${MS_QT_DESKTOP_FILE}
   DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
