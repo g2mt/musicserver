@@ -1,8 +1,11 @@
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QUrl>
 
 #include "ApiClient.h"
 #include "AppMainWindow.h"
@@ -37,6 +40,29 @@ int main(int argc, char *argv[]) {
 
   AppMainWindow window;
   window.show();
+
+  QStringList files;
+  const QStringList args = parser.positionalArguments();
+  for (const QString &arg : args) {
+    const QFileInfo info(arg);
+    if (info.isFile()) {
+      files.append(info.absoluteFilePath());
+      continue;
+    }
+
+    const QUrl url(arg);
+    if (url.isValid() && url.scheme() == "file") {
+      const QFileInfo urlInfo(url.toLocalFile());
+      if (urlInfo.isFile()) {
+        files.append(urlInfo.absoluteFilePath());
+      } else {
+        qWarning() << "File does not exist:" << arg;
+      }
+    } else {
+      qWarning() << "Unsupported URL:" << arg;
+    }
+  }
+  window.playFiles(files);
 
   return app.exec();
 }

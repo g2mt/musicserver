@@ -10,6 +10,8 @@
 #include <QTabBar>
 #include <QToolBar>
 
+#include "TrackData.h"
+
 class ApiClient;
 class BookmarksWidget;
 class FileBrowserWidget;
@@ -27,6 +29,8 @@ public:
   explicit AppMainWindow(QWidget *parent = nullptr);
   ~AppMainWindow() override;
 
+  void playFiles(const QStringList &files);
+
 protected:
   void resizeEvent(QResizeEvent *event) override;
   void setupAudio();
@@ -40,6 +44,7 @@ private slots:
   void playAllTracks();
   void addAllTracks();
   void onTrackFetchFinished();
+  void onStartupTracksFinished();
   void onExternalDownloadFinished();
   void onLoudnessFinished();
   void setTrackSort(const QString &field);
@@ -54,6 +59,8 @@ private:
   void updateWindowTitle(const QString &musicTitle);
   void updateTrackHighlights();
   void fetchAllTracks(TrackFetchAction action);
+  void startStartupTrackFetch(const QStringList &files);
+  void resolveNextStartupTrack();
   void updateSearchHistory(const QString &query);
   void navigateSearchHistory(int direction);
   void showSearchHistoryMenu();
@@ -103,6 +110,10 @@ private:
   QWidget *m_rightPanel = nullptr;
   TrackListView *m_queueListView = nullptr;
   QFutureWatcher<QJsonDocument> *m_trackFetchWatcher = nullptr;
+  QFutureWatcher<TrackData> *m_startupTrackWatcher = nullptr;
+  QStringList m_pendingStartupFiles;
+  QList<TrackData> m_startupTracks;
+  QString m_startupCurrentFile;
   TrackFetchAction m_trackFetchAction = TrackFetchAction::None;
 
   // Audio

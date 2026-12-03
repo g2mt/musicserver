@@ -12,6 +12,8 @@
 #include <QApplication>
 #include <QCursor>
 #include <QDebug>
+#include <QDir>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QJsonArray>
@@ -28,6 +30,7 @@
 #include <QSizePolicy>
 #include <QStatusBar>
 #include <QStringListModel>
+#include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
@@ -134,6 +137,8 @@ AppMainWindow::AppMainWindow(QWidget *parent)
 
   connect(state, &AppState::queueIndexChanged, this,
           [this](int) { updateTrackHighlights(); });
+
+  QTimer::singleShot(0, this, [this]() { m_trackListView->setFocus(); });
 }
 
 void AppMainWindow::updateTrackHighlights() {
@@ -184,14 +189,18 @@ void AppMainWindow::setupAudio() {
   connect(
       state, &AppState::currentTrackChanged, this,
       [this, state](const TrackData &track) {
-        if (state->serverProps().isEmpty())
-          return;
-        QString dataPath =
-            state->serverProps()["config"].toObject()["data_path"].toString();
-        QString filePath = dataPath;
-        if (!dataPath.endsWith("/"))
-          filePath += "/";
-        filePath += track.path;
+        QString filePath = track.path;
+        if (!QDir::isAbsolutePath(filePath)) {
+          if (state->serverProps().isEmpty())
+            return;
+          QString dataPath = state->serverProps()["config"]
+                                 .toObject()["data_path"]
+                                 .toString();
+          filePath = dataPath;
+          if (!dataPath.endsWith("/"))
+            filePath += "/";
+          filePath += track.path;
+        }
         m_audioPlayer->setSource(QUrl::fromLocalFile(filePath).toString());
       });
 
@@ -695,6 +704,12 @@ void AppMainWindow::onPropsResultFinished() {
     AppState::instance()->setServerProps(doc.object());
     updateDownloadAction();
   }
+
+  if (!m_pendingStartupFiles.isEmpty()) {
+    const QStringList files = m_pendingStartupFiles;
+    m_pendingStartupFiles.clear();
+    startStartupTrackFetch(files);
+  }
 }
 
 void AppMainWindow::onSearchResultFinished() {
@@ -741,6 +756,60 @@ void AppMainWindow::setTrackSort(const QString &field) {
   state->setSearchQuery(q, 0);
   if (m_leftStack && m_leftStack->currentWidget() == m_tracksTab)
     m_trackListView->scrollToTop();
+}
+
+void AppMainWindow::playFiles(const QStringList &files) {
+  if (files.isEmpty())
+    return;
+  if (AppState::instance()->serverProps().isEmpty()) {
+    m_pendingStartupFiles = files;
+    return;
+  }
+  startStartupTrackFetch(files);
+}
+
+void AppMainWindow::startStartupTrackFetch(const QStringList &files) {
+  if (!m_startupTrackWatcher) {
+    m_startupTrackWatcher = new QFutureWatcher<TrackData>(this);
+    connect(m_startupTrackWatcher, &QFutureWatcher<TrackData>::finished, this,
+            [this]() {
+              TrackData track = m_startupTrackWatcher->result();
+              if (track.id.isEmpty() && track.path.isEmpty()) {
+                track.path = m_startupCurrentFile;
+                track.name = QFileInfo(m_startupCurrentFile).completeBaseName();
+              }
+              m_startupTracks.append(track);
+              resolveNextStartupTrack();
+            });
+  }
+
+  m_pendingStartupFiles = files;
+  m_startupTracks.clear();
+  resolveNextStartupTrack();
+}
+
+void AppMainWindow::resolveNextStartupTrack() {
+  if (m_pendingStartupFiles.isEmpty()) {
+    onStartupTracksFinished();
+    return;
+  }
+
+  m_startupCurrentFile = m_pendingStartupFiles.takeFirst();
+  const QString encoded =
+      QString::fromLatin1(QUrl::toPercentEncoding(m_startupCurrentFile));
+  m_startupTrackWatcher->setFuture(m_api->loadTrackByPath(encoded));
+}
+
+void AppMainWindow::onStartupTracksFinished() {
+  if (m_startupTracks.isEmpty()) {
+    statusBar()->showMessage("No playable tracks provided");
+    return;
+  }
+
+  AppState *state = AppState::instance();
+  state->setTrackState({TrackQueueStateType::Queued, m_startupTracks, 0});
+  state->setCurrentTrack(m_startupTracks.first());
+  state->setIsPlaying(true);
 }
 
 void AppMainWindow::playAllTracks() {
