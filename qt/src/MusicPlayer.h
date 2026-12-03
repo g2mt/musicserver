@@ -35,6 +35,7 @@ private slots:
   void updateVolumeFromState();
   void updateRepeatFromState();
   void updateQueueNavigation();
+  void updateTimeLabel();
 
 private:
   void setupUi();
@@ -50,6 +51,7 @@ private:
   QLabel *m_trackCover;
   QLabel *m_trackLabel;
   QLabel *m_artistLabel;
+  QLabel *m_timeLabel;
 
   ApiClient *m_api = nullptr;
   QFutureWatcher<QByteArray> *m_coverWatcher = nullptr;

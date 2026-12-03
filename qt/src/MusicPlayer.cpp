@@ -48,6 +48,8 @@ MusicPlayer::MusicPlayer(QWidget *parent)
 
   connect(state, &AppState::progressChanged, this,
           &MusicPlayer::updateProgressFromState);
+  connect(state, &AppState::durationChanged, this,
+          &MusicPlayer::updateTimeLabel);
   connect(state, &AppState::currentTrackChanged, this,
           &MusicPlayer::updateTrackFromState);
   connect(state, &AppState::isPlayingChanged, this,
@@ -78,10 +80,18 @@ void MusicPlayer::setupUi() {
   mainLayout->setContentsMargins(8, 4, 8, 4);
 
   // Scrubber bar
+  QHBoxLayout *scrubberLayout = new QHBoxLayout();
+  scrubberLayout->setContentsMargins(0, 0, 0, 0);
+
   m_progressSlider = new QSlider(Qt::Horizontal);
   m_progressSlider->setRange(0, 1000);
   m_progressSlider->setValue(0);
-  mainLayout->addWidget(m_progressSlider);
+
+  m_timeLabel = new QLabel();
+
+  scrubberLayout->addWidget(m_progressSlider);
+  scrubberLayout->addWidget(m_timeLabel);
+  mainLayout->addLayout(scrubberLayout);
 
   // Controls row
   QHBoxLayout *controlsLayout = new QHBoxLayout();
@@ -157,6 +167,8 @@ void MusicPlayer::setupUi() {
   updateRepeatFromState();
 
   // Connections
+  connect(m_progressSlider, &QSlider::valueChanged, this,
+          &MusicPlayer::updateTimeLabel);
   connect(m_progressSlider, &QSlider::sliderPressed, this,
           [this]() { m_seeking = true; });
   connect(m_progressSlider, &QSlider::sliderReleased, this, [this]() {
@@ -210,14 +222,33 @@ void MusicPlayer::onRepeatClicked() {
   }
 }
 
+static QString formatTime(double secs) {
+  qint64 total = static_cast<qint64>(qMax(0.0, secs));
+  qint64 hours = total / 3600;
+  qint64 minutes = (total % 3600) / 60;
+  qint64 seconds = total % 60;
+  QString text = QString("%1:%2")
+                     .arg(minutes, 2, 10, QChar('0'))
+                     .arg(seconds, 2, 10, QChar('0'));
+  if (hours > 0)
+    text = QString("%1:").arg(hours) + text;
+  return text;
+}
+
 void MusicPlayer::updateProgressFromState(double secs) {
-  if (m_seeking)
-    return;
   AppState *state = AppState::instance();
-  if (state->duration() > 0) {
+  if (!m_seeking && state->duration() > 0) {
     m_progressSlider->setValue(
         static_cast<int>(secs / state->duration() * 1000));
   }
+  updateTimeLabel();
+}
+
+void MusicPlayer::updateTimeLabel() {
+  double duration = AppState::instance()->duration();
+  double position = m_progressSlider->value() / 1000.0 * duration;
+  m_timeLabel->setText(formatTime(position) + " / " +
+                       formatTime(duration));
 }
 
 void MusicPlayer::updateTrackFromState(const TrackData &track) {
@@ -242,6 +273,7 @@ void MusicPlayer::updateTrackFromState(const TrackData &track) {
   m_trackLabel->setFont(titleFont);
   m_trackCover->setPixmap(
       QIcon::fromTheme("audio-x-generic").pixmap(m_iconSize, m_iconSize));
+  updateTimeLabel();
   if (!m_api || track.id.isEmpty()) {
     return;
   }
