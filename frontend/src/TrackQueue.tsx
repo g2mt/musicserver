@@ -13,12 +13,13 @@ declare global {
   }
 }
 
+export type TrackQueueStateType = "full" | "queued";
+
 export interface SerializedTrackQueue {
+  type: TrackQueueStateType;
   index: number | null;
   repeat: "track" | "queue" | null;
 }
-
-export type TrackQueueStateType = "full" | "queued";
 
 export type TrackQueueState = {
   type: TrackQueueStateType;
@@ -54,7 +55,8 @@ export function useTrackQueue(as: AudioState): TrackQueue {
       console.log("_requestSaveTrackQueue called");
       window._native_audio_bridge?.saveTrackQueue(
         JSON.stringify({
-          paths: trackState.type === "queued" ? trackState.data.map((track) => track.path) : [],
+          paths: trackState.data.map((track) => track.path),
+          type: trackState.type,
           index,
           repeat,
         }),
@@ -151,7 +153,11 @@ export function useTrackQueue(as: AudioState): TrackQueue {
     repeat,
     setRepeat,
     loadSerializedState: (state: SerializedTrackQueue) => {
-      setTrackState((prev) => ({ ...prev, index: state.index }));
+      setTrackState((prev) => ({
+        ...prev,
+        type: state.type,
+        index: state.index,
+      }));
       setRepeat(state.repeat);
     },
   };

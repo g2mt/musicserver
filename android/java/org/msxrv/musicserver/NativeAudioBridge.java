@@ -293,6 +293,7 @@ public class NativeAudioBridge {
 	// ### Playback queue
 
 	private class Queue {
+		public String type = "full";
 		public ArrayList<Path> paths = new ArrayList<>();
 		public int index = -1;
 		public String repeat = null; // null, "track", or "queue"
@@ -595,6 +596,8 @@ public class NativeAudioBridge {
 		try {
 			JSONObject obj = new JSONObject(serialized);
 			JSONArray pathsArr = obj.getJSONArray("paths");
+			String type = obj.optString("type", "full");
+			if (!type.equals("full") && !type.equals("queued")) type = "full";
 			int index = obj.optInt("index", -1);
 			String repeat = obj.optString("repeat", null);
 			if (repeat == null || repeat.isEmpty()) repeat = null;
@@ -603,6 +606,7 @@ public class NativeAudioBridge {
 			for (int i = 0; i < pathsArr.length(); i++) {
 				newQueue.paths.add(resolveMusicPath(pathsArr.getString(i)));
 			}
+			newQueue.type = type;
 			newQueue.index = index;
 			newQueue.repeat = repeat;
 			this.queue = newQueue;
@@ -632,6 +636,7 @@ public class NativeAudioBridge {
 			audioObj.put("duration", mediaPlayer != null ? mediaPlayer.getDuration() / 1000f : 0f);
 
 			JSONObject queueObj = new JSONObject();
+			queueObj.put("type", queue != null ? queue.type : "full");
 			queueObj.put("index", queue != null ? queue.index : null);
 			queueObj.put("repeat", queue != null ? queue.repeat : JSONObject.NULL);
 
