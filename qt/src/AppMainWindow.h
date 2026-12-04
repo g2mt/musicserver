@@ -14,6 +14,7 @@
 
 class ApiClient;
 class BookmarksWidget;
+class CurrentTrackWidget;
 class FileBrowserWidget;
 class SettingsWidget;
 class TrackListView;
@@ -96,6 +97,7 @@ private:
   QTabBar *m_leftTabBar = nullptr;
   QStackedWidget *m_leftStack = nullptr;
   QWidget *m_tracksTab = nullptr;
+  CurrentTrackWidget *m_currentTrackTab = nullptr;
   QWidget *m_bookmarksTab = nullptr;
   BookmarksWidget *m_bookmarksWidget = nullptr;
   QWidget *m_filesTab = nullptr;

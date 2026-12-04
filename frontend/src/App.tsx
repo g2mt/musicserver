@@ -1,4 +1,5 @@
 import {
+  faCompactDisc,
   faFolder,
   faGear,
   faMinus,
@@ -20,6 +21,7 @@ import {
 import { BookmarksTab } from "src/BookmarksTab";
 import { ConfirmBoxContext } from "src/ConfirmBox";
 import { ContextMenu } from "src/ContextMenu";
+import { CurrentTrackTab } from "src/CurrentTrackTab";
 import FileBrowserTab from "src/FileBrowserTab";
 import { MainTracksTab } from "src/MainTracksTab";
 import { MusicPlayer } from "src/MusicPlayer";
@@ -334,7 +336,7 @@ export function App() {
 
   // Left/right sides
   [c.leftTab, c.setLeftTab] = useState<
-    "tracks" | "settings" | "files" | "bookmarks"
+    "tracks" | "current" | "settings" | "files" | "bookmarks"
   >("tracks");
   useEffect(() => {
     if (c.showTracksListOnTabChange) {
@@ -531,6 +533,13 @@ export function App() {
                 <FontAwesomeIcon icon={faMusic} />
               </button>
               <button
+                className={`tab-btn ${c.leftTab === "current" ? "active" : ""}`}
+                onClick={() => c.setLeftTab("current")}
+                title="Current Track"
+              >
+                <FontAwesomeIcon icon={faCompactDisc} />
+              </button>
+              <button
                 className={`tab-btn ${c.leftTab === "bookmarks" ? "active" : ""}`}
                 onClick={() => c.setLeftTab("bookmarks")}
                 title="Bookmarks"
@@ -576,6 +585,7 @@ export function App() {
                     parentElement={appLeftSide}
                   />
                 )}
+                {c.leftTab === "current" && <CurrentTrackTab />}
                 {c.leftTab === "settings" && <SettingsTab />}
                 {c.leftTab === "files" && <FileBrowserTab />}
               </>

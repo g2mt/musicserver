@@ -2,6 +2,7 @@
 #include "ApiClient.h"
 #include "AppState.h"
 #include "BookmarksWidget.h"
+#include "CurrentTrackWidget.h"
 #include "FileBrowserWidget.h"
 #include "MusicPlayer.h"
 #include "NativeAudioPlayer.h"
@@ -323,6 +324,7 @@ void AppMainWindow::setupToolbar() {
 void AppMainWindow::setupLeftPanel() {
   m_leftTabBar = new QTabBar();
   m_leftTabBar->addTab(QIcon::fromTheme("audio-x-generic"), "Tracks");
+  m_leftTabBar->addTab(QIcon::fromTheme("media-optical"), "Current Track");
   m_leftTabBar->addTab(QIcon::fromTheme("bookmark-new"), "Bookmarks");
   m_leftTabBar->addTab(QIcon::fromTheme("folder"), "Files");
   m_leftTabBar->addTab(QIcon::fromTheme("preferences-system"), "Settings");
@@ -408,6 +410,10 @@ void AppMainWindow::setupLeftPanel() {
   tracksLayout->addWidget(tracksControls);
   tracksLayout->addWidget(m_trackListView);
   m_leftStack->addWidget(m_tracksTab);
+
+  // Current Track tab
+  m_currentTrackTab = new CurrentTrackWidget();
+  m_leftStack->addWidget(m_currentTrackTab);
 
   // Bookmarks tab
   m_bookmarksWidget = new BookmarksWidget();

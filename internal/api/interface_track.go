@@ -335,6 +335,42 @@ func (i *Interface) GetTrackById(id string) (schema.Track, error) {
 	return track, nil
 }
 
+func (i *Interface) GetTrackExtended(id string) (schema.TrackExtended, error) {
+	track, err := i.GetTrackById(id)
+	if err != nil {
+		return schema.TrackExtended{}, err
+	}
+
+	fullPath, err := filepath.Abs(filepath.Join(i.config.DataPath, track.Path))
+	if err != nil {
+		return schema.TrackExtended{}, err
+	}
+
+	info, err := os.Stat(fullPath)
+	if err != nil {
+		return schema.TrackExtended{}, err
+	}
+
+	accessed, created, modified := fileTimes(info)
+
+	properties := map[string]string{}
+	if _, loadedProperties, err := taglib.LoadTrackExtended(fullPath); err != nil {
+		slog.Warn("Unable to load extended track metadata", "path", fullPath, "err", err)
+	} else {
+		properties = loadedProperties
+	}
+
+	return schema.TrackExtended{
+		Track:      track,
+		FullPath:   fullPath,
+		Size:       info.Size(),
+		Accessed:   accessed,
+		Created:    created,
+		Modified:   modified,
+		Properties: properties,
+	}, nil
+}
+
 func (i *Interface) GetTrackData(id string) ([]byte, error) {
 	tx, err := i.db.Begin()
 	if err != nil {

@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -6,6 +7,77 @@
 #include <taglib/tpropertymap.h>
 
 #include "bindings.h"
+
+static std::string join_string_list(const TagLib::StringList &values) {
+  std::string result;
+  for (auto it = values.begin(); it != values.end(); ++it) {
+    if (!result.empty())
+      result += "; ";
+    result += (*it).toCString(true);
+  }
+  return result;
+}
+
+// Appends a key/value pair to the property arena, growing both the property
+// array and the arena as needed. Existing key/value pointers are rebased when
+// the arena grows.
+static bool append_property(TrackMetadataExtended *metadata,
+                            int *propertiesCapacity,
+                            std::size_t *arenaSize,
+                            std::size_t *arenaCapacity,
+                            const std::string &key,
+                            const std::string &value) {
+  if (metadata->propertiesLength >= *propertiesCapacity) {
+    int newCapacity = *propertiesCapacity == 0 ? 8 : *propertiesCapacity * 2;
+    Property *newProperties = static_cast<Property *>(
+        realloc(metadata->properties, sizeof(Property) * newCapacity));
+    if (!newProperties)
+      return false;
+    metadata->properties = newProperties;
+    *propertiesCapacity = newCapacity;
+  }
+
+  const std::size_t needed = key.size() + value.size() + 2;
+  if (*arenaSize + needed > *arenaCapacity) {
+    std::size_t newCapacity = *arenaCapacity == 0 ? 64 : *arenaCapacity;
+    while (newCapacity < *arenaSize + needed)
+      newCapacity *= 2;
+
+    char *oldArena = metadata->rawPropertyBytes;
+    char *newArena = static_cast<char *>(malloc(newCapacity));
+    if (!newArena)
+      return false;
+
+    if (oldArena) {
+      memcpy(newArena, oldArena, *arenaSize);
+      for (int i = 0; i < metadata->propertiesLength; ++i) {
+        metadata->properties[i].key =
+            newArena + (metadata->properties[i].key - oldArena);
+        metadata->properties[i].value =
+            newArena + (metadata->properties[i].value - oldArena);
+      }
+      free(oldArena);
+    }
+
+    metadata->rawPropertyBytes = newArena;
+    *arenaCapacity = newCapacity;
+  }
+
+  char *cursor = metadata->rawPropertyBytes + *arenaSize;
+  Property *property = &metadata->properties[metadata->propertiesLength];
+
+  property->key = cursor;
+  memcpy(cursor, key.c_str(), key.size() + 1);
+  cursor += key.size() + 1;
+
+  property->value = cursor;
+  memcpy(cursor, value.c_str(), value.size() + 1);
+  cursor += value.size() + 1;
+
+  *arenaSize += needed;
+  metadata->propertiesLength++;
+  return true;
+}
 
 extern "C" {
 
@@ -71,6 +143,84 @@ void MsrvTlFreeTrackMetadata(TrackMetadata *metadata) {
   metadata->artist = nullptr;
   free(metadata->album);
   metadata->album = nullptr;
+}
+
+BindingResult
+MsrvTlLoadTrackMetadataExtended(const char *filepath,
+                                TrackMetadataExtended *metadata) {
+  BindingResult result = {nullptr};
+
+  if (!filepath || !metadata) {
+    result.err = UNABLE_TO_READ_MSG;
+    return result;
+  }
+
+  metadata->trackMetadata.title = nullptr;
+  metadata->trackMetadata.artist = nullptr;
+  metadata->trackMetadata.album = nullptr;
+  metadata->properties = nullptr;
+  metadata->propertiesLength = 0;
+  metadata->rawPropertyBytes = nullptr;
+
+  result = MsrvTlLoadTrackMetadata(filepath, &metadata->trackMetadata);
+  if (result.err)
+    return result;
+
+  TagLib::FileRef file(filepath);
+  if (file.isNull()) {
+    MsrvTlFreeTrackMetadataExtended(metadata);
+    result.err = FILE_NOT_FOUND_MSG;
+    return result;
+  }
+
+  TagLib::PropertyMap propertyMap = file.properties();
+  int propertiesCapacity = 0;
+  std::size_t arenaSize = 0;
+  std::size_t arenaCapacity = 0;
+
+  for (auto it = propertyMap.begin(); it != propertyMap.end(); ++it) {
+    std::string key = (*it).first.toCString(true);
+    std::string value = join_string_list((*it).second);
+    if (!append_property(metadata, &propertiesCapacity, &arenaSize,
+                         &arenaCapacity, key, value)) {
+      MsrvTlFreeTrackMetadataExtended(metadata);
+      result.err = MEMORY_ERROR_MSG;
+      return result;
+    }
+  }
+
+  if (TagLib::AudioProperties *audio = file.audioProperties()) {
+    if (!append_property(metadata, &propertiesCapacity, &arenaSize,
+                         &arenaCapacity, "AUDIO_LENGTH",
+                         std::to_string(audio->lengthInSeconds())) ||
+        !append_property(metadata, &propertiesCapacity, &arenaSize,
+                         &arenaCapacity, "AUDIO_BITRATE",
+                         std::to_string(audio->bitrate())) ||
+        !append_property(metadata, &propertiesCapacity, &arenaSize,
+                         &arenaCapacity, "AUDIO_SAMPLE_RATE",
+                         std::to_string(audio->sampleRate())) ||
+        !append_property(metadata, &propertiesCapacity, &arenaSize,
+                         &arenaCapacity, "AUDIO_CHANNELS",
+                         std::to_string(audio->channels()))) {
+      MsrvTlFreeTrackMetadataExtended(metadata);
+      result.err = MEMORY_ERROR_MSG;
+      return result;
+    }
+  }
+
+  return result;
+}
+
+void MsrvTlFreeTrackMetadataExtended(TrackMetadataExtended *metadata) {
+  if (!metadata)
+    return;
+
+  MsrvTlFreeTrackMetadata(&metadata->trackMetadata);
+  free(metadata->properties);
+  metadata->properties = nullptr;
+  metadata->propertiesLength = 0;
+  free(metadata->rawPropertyBytes);
+  metadata->rawPropertyBytes = nullptr;
 }
 
 BindingResult MsrvTlExtractCoverArt(const char *filepath, CoverArt *coverArt) {

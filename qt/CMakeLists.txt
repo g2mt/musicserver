@@ -51,6 +51,7 @@ set(QT_SOURCES
   src/AppState.cpp
   src/AppMainWindow.cpp
   src/BookmarksWidget.cpp
+  src/CurrentTrackWidget.cpp
   src/FileBrowserWidget.cpp
   src/ProgressWidget.cpp
   src/SettingsWidget.cpp
@@ -67,6 +68,7 @@ set(QT_HEADERS
   src/AppState.h
   src/AppMainWindow.h
   src/BookmarksWidget.h
+  src/CurrentTrackWidget.h
   src/FileBrowserWidget.h
   src/ProgressWidget.h
   src/SettingsWidget.h
@@ -101,6 +103,7 @@ set_target_properties(musicserver_qt PROPERTIES
 
 target_include_directories(musicserver_qt PRIVATE
   ${BACKEND_INSTALL_DIR}/include
+  ${MS_DIR}/internal/lib/taglib
   ${TAGLIB_INCLUDE_DIRS}
 )
 target_link_libraries(musicserver_qt PRIVATE

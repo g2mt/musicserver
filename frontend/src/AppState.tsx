@@ -64,7 +64,12 @@ export const AppStateSchema = z.object({
 
 export type AppStateData = z.infer<typeof AppStateSchema>;
 
-export type SelectedLeftTab = "tracks" | "settings" | "files" | "bookmarks";
+export type SelectedLeftTab =
+  | "tracks"
+  | "current"
+  | "settings"
+  | "files"
+  | "bookmarks";
 
 // Full state of the App
 export interface AppState extends AppStateData {

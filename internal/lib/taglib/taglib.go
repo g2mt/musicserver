@@ -62,6 +62,47 @@ func LoadTrack(path string) (schema.Track, error) {
 	return track, nil
 }
 
+// LoadTrackExtended loads track metadata and all string properties from the
+// given file path using taglib. Properties includes the normal TagLib tag
+// properties plus synthetic audio properties: AUDIO_LENGTH (seconds),
+// AUDIO_BITRATE (kbps), AUDIO_SAMPLE_RATE (Hz), and AUDIO_CHANNELS (count).
+func LoadTrackExtended(path string) (schema.Track, map[string]string, error) {
+	cPath := C.CString(path)
+	defer C.free(unsafe.Pointer(cPath))
+
+	var cTrack C.TrackMetadataExtended
+	result := C.MsrvTlLoadTrackMetadataExtended(cPath, &cTrack)
+	defer C.MsrvTlFreeTrackMetadataExtended(&cTrack)
+
+	if err := newTaglibError(result.err); err != nil {
+		return schema.Track{}, nil, err
+	}
+
+	title := strings.TrimSpace(C.GoString(cTrack.trackMetadata.title))
+	if title == "" {
+		base := filepath.Base(path)
+		title = strings.TrimSuffix(base, filepath.Ext(base))
+	}
+
+	track := schema.Track{
+		Name:   title,
+		Path:   path,
+		Artist: C.GoString(cTrack.trackMetadata.artist),
+		Album:  C.GoString(cTrack.trackMetadata.album),
+	}
+
+	properties := make(map[string]string)
+	for _, prop := range unsafe.Slice(cTrack.properties, int(cTrack.propertiesLength)) {
+		key := C.GoString(prop.key)
+		if key == "" {
+			continue
+		}
+		properties[key] = C.GoString(prop.value)
+	}
+
+	return track, properties, nil
+}
+
 // ExtractCoverArt extracts embedded cover art from the audio file at path.
 // If no embedded cover art exists, falls back to searching for an image file
 // in the parent directory (.png, .jpg, .webp).

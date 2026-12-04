@@ -270,6 +270,8 @@ func (i *Interface) HandleRequest(req *Request) (out handler, contentType string
 				return nil, "", err
 			}
 			return &byteHandler{b: data}, "text/json", nil
+		} else if id, ok = strings.CutSuffix(id, "/info"); ok {
+			response, err = i.GetTrackExtended(id)
 		} else {
 			response, err = i.GetTrackById(id)
 		}

@@ -12,6 +12,17 @@ export const TrackDataSchema = z.object({
 
 export type TrackData = z.infer<typeof TrackDataSchema>;
 
+export const TrackExtendedSchema = TrackDataSchema.extend({
+  full_path: z.string(),
+  size: z.number(),
+  accessed: z.string(),
+  created: z.string(),
+  modified: z.string(),
+  properties: z.record(z.string(), z.string()).default({}),
+});
+
+export type TrackExtended = z.infer<typeof TrackExtendedSchema>;
+
 export interface TrackListResult {
   filters: Record<string, string>;
   limit: number;

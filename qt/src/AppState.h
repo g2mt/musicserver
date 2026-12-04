@@ -11,7 +11,7 @@
 #include "TrackData.h"
 #include "TrackQueueState.h"
 
-enum class LeftTab { Tracks, Bookmarks, Files, Settings };
+enum class LeftTab { Tracks, Current, Bookmarks, Files, Settings };
 enum class RepeatMode { None, Track, Queue };
 
 class AppState : public QObject {
