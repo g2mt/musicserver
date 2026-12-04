@@ -219,34 +219,22 @@ void CurrentTrackWidget::setupUi() {
   headerLayout->addWidget(m_albumArtistLabel, 0, Qt::AlignHCenter);
 
   m_coverLabel = new QLabel();
-  m_coverLabel->setFixedSize(240, 240);
   m_coverLabel->setAlignment(Qt::AlignCenter);
   m_coverLabel->setStyleSheet("border: 1px solid palette(mid);");
   headerLayout->addWidget(m_coverLabel, 0, Qt::AlignHCenter);
 
   m_titleLabel = new QLabel();
   m_titleLabel->setAlignment(Qt::AlignCenter);
-  m_titleLabel->setWordWrap(true);
-  QFont titleFont = m_titleLabel->font();
-  if (titleFont.pointSizeF() > 0)
-    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.8);
-  titleFont.setBold(true);
-  m_titleLabel->setFont(titleFont);
   headerLayout->addWidget(m_titleLabel, 0, Qt::AlignHCenter);
 
   layout->addWidget(m_header, 0, Qt::AlignHCenter);
 
   m_table = new QWidget();
-  m_table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+  m_table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   m_tableLayout = new QGridLayout(m_table);
-  m_tableLayout->setContentsMargins(0, 0, 0, 0);
-  m_tableLayout->setHorizontalSpacing(16);
-  m_tableLayout->setVerticalSpacing(8);
-  m_tableLayout->setColumnStretch(0, 1);
-  m_tableLayout->setColumnStretch(1, 2);
-  m_tableLayout->setColumnMinimumWidth(0, 140);
+  m_tableLayout->setColumnStretch(0, 0);
+  m_tableLayout->setColumnStretch(1, 1);
   layout->addWidget(m_table);
-  layout->addStretch(1);
 
   scroll->setWidget(content);
   outer->addWidget(scroll);
@@ -460,9 +448,11 @@ void CurrentTrackWidget::addInfoRowWidget(const QString &key, QWidget *value) {
   keyLabel->setFont(font);
   keyLabel->setAlignment(Qt::AlignLeft | Qt::AlignTop);
   keyLabel->setWordWrap(true);
+  value->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
   m_tableLayout->addWidget(keyLabel, m_row, 0, Qt::AlignLeft | Qt::AlignTop);
-  m_tableLayout->addWidget(value, m_row, 1);
+  m_tableLayout->addWidget(value, m_row, 1, Qt::AlignTop);
+  m_tableLayout->setRowStretch(m_row, 0);
   ++m_row;
 }
 
@@ -477,22 +467,22 @@ void CurrentTrackWidget::addSeparator() {
 
 QLabel *CurrentTrackWidget::makeValueLabel(const QString &text) {
   auto *label = new QLabel(text);
-  label->setWordWrap(true);
+  label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+  // label->setWordWrap(true);
   label->setTextFormat(Qt::PlainText);
   label->setTextInteractionFlags(Qt::TextSelectableByMouse |
                                  Qt::TextSelectableByKeyboard);
-  label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   return label;
 }
 
 QLabel *CurrentTrackWidget::makeSearchLink(const QString &text,
                                            const QString &field) {
   auto *label = new QLabel();
+  label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
   label->setTextFormat(Qt::RichText);
   label->setText(QString("<a href=\"#\">%1</a>").arg(text.toHtmlEscaped()));
   label->setTextInteractionFlags(Qt::TextBrowserInteraction);
-  label->setWordWrap(true);
-  label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  // label->setWordWrap(true);
   connect(label, &QLabel::linkActivated, this, [field, text]() {
     AppState *state = AppState::instance();
     state->setSearchQuery(QString("%1:\"%2\"").arg(field, text), 0);
