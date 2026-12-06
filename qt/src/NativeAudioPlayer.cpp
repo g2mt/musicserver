@@ -9,9 +9,14 @@
 
 #include <QByteArray>
 #include <QMetaObject>
+#include <clocale>
 #include <cstring>
 
 NativeAudioPlayer::NativeAudioPlayer(QObject *parent) : QObject(parent) {
+  // Qt calls setlocale(LC_ALL, "") on startup, which breaks mpv's numeric
+  // parsing. The locale is process-wide, so this must be restored here.
+  std::setlocale(LC_NUMERIC, "C");
+
   m_mpv = mpv_create();
   if (!m_mpv) {
     qWarning() << "Failed to create mpv instance";
