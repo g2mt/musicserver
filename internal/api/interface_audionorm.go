@@ -1,6 +1,9 @@
 package api
 
 import (
+	"path/filepath"
+	"strings"
+
 	"musicserver/internal/audio"
 )
 
@@ -25,6 +28,10 @@ func (i *Interface) GetTrackLoudness(id string) (float64, error) {
 	err = tx.QueryRow("SELECT path FROM tracks WHERE id = ?", longID).Scan(&path)
 	if err != nil {
 		return 0, err
+	}
+
+	if !strings.HasSuffix(path, "/") {
+		path = filepath.Join(i.config.DataPath, path)
 	}
 
 	// Create an audio reader (implementation dependent)
