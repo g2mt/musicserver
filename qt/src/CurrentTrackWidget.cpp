@@ -203,7 +203,6 @@ void CurrentTrackWidget::setupUi() {
 
   m_emptyLabel = new QLabel("No track playing");
   m_emptyLabel->setAlignment(Qt::AlignCenter);
-  m_emptyLabel->setStyleSheet("color: palette(mid);");
   layout->addWidget(m_emptyLabel, 0, Qt::AlignCenter);
 
   m_header = new QWidget();
@@ -215,12 +214,10 @@ void CurrentTrackWidget::setupUi() {
   m_albumArtistLabel = new QLabel();
   m_albumArtistLabel->setAlignment(Qt::AlignCenter);
   m_albumArtistLabel->setWordWrap(true);
-  m_albumArtistLabel->setStyleSheet("color: palette(mid);");
   headerLayout->addWidget(m_albumArtistLabel, 0, Qt::AlignHCenter);
 
   m_coverLabel = new QLabel();
   m_coverLabel->setAlignment(Qt::AlignCenter);
-  m_coverLabel->setStyleSheet("border: 1px solid palette(mid);");
   headerLayout->addWidget(m_coverLabel, 0, Qt::AlignHCenter);
 
   m_titleLabel = new QLabel();
