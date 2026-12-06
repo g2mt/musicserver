@@ -12,6 +12,8 @@ set(MS_QT_DESKTOP_FILE "musicserver-qt.desktop" CACHE STRING
     "Qt application desktop entry file name")
 set(QT_MIN_VERSION "6.2" CACHE STRING "Minimum Qt version")
 option(MS_ENABLE_MPRIS "Enable MPRIS integration" ON)
+option(MS_ENABLE_MPV
+  "Use libmpv for audio playback (enables amplification and normalization)" ON)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Widgets Multimedia Concurrent)
 if(MS_ENABLE_MPRIS)
@@ -20,6 +22,9 @@ endif()
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(TAGLIB REQUIRED taglib)
+if(MS_ENABLE_MPV)
+  pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
+endif()
 
 ### Backend — libmusicserver.a built for the native target
 set(BACKEND_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/backend)
@@ -95,6 +100,9 @@ target_compile_definitions(musicserver_qt PRIVATE
 if(MS_ENABLE_MPRIS)
   target_compile_definitions(musicserver_qt PRIVATE MS_ENABLE_MPRIS)
 endif()
+if(MS_ENABLE_MPV)
+  target_compile_definitions(musicserver_qt PRIVATE MS_ENABLE_MPV)
+endif()
 
 set_target_properties(musicserver_qt PROPERTIES
   OUTPUT_NAME ${QT_APP_BINARY}
@@ -117,6 +125,9 @@ target_link_libraries(musicserver_qt PRIVATE
 )
 if(MS_ENABLE_MPRIS)
   target_link_libraries(musicserver_qt PRIVATE Qt6::DBus)
+endif()
+if(MS_ENABLE_MPV)
+  target_link_libraries(musicserver_qt PRIVATE PkgConfig::MPV)
 endif()
 add_dependencies(musicserver_qt backend)
 

@@ -22,6 +22,7 @@
 #include <QProcess>
 #include <QScrollArea>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
@@ -47,6 +48,7 @@ SettingsWidget::SettingsWidget(QWidget *parent)
   AppState *state = AppState::instance();
 
   connect(state, &AppState::amplificationChanged, this, [this](double db) {
+    QSignalBlocker blocker(m_amplificationSlider);
     m_amplificationSlider->setValue(qRound(db * 10.0));
     m_amplificationValue->setText(
         sliderValueText(m_amplificationSlider->value(), 1));
@@ -59,12 +61,14 @@ SettingsWidget::SettingsWidget(QWidget *parent)
           });
   connect(state, &AppState::targetNormalizationDbsChanged, this,
           [this](double db) {
+            QSignalBlocker blocker(m_targetNormalizationSlider);
             m_targetNormalizationSlider->setValue(qRound(db * 10.0));
             m_targetNormalizationValue->setText(
                 sliderValueText(m_targetNormalizationSlider->value(), 1));
           });
   connect(state, &AppState::maxNormalizationDbsChanged, this,
           [this](double db) {
+            QSignalBlocker blocker(m_maxNormalizationSlider);
             m_maxNormalizationSlider->setValue(qRound(db * 10.0));
             m_maxNormalizationValue->setText(
                 sliderValueText(m_maxNormalizationSlider->value(), 1));
@@ -94,12 +98,14 @@ void SettingsWidget::setupUi() {
   QWidget *playbackBody = nullptr;
   QGroupBox *playbackSection = makeSection(tr("Playback"), &playbackBody);
   layout->addWidget(playbackSection);
-  playbackBody->layout()->addWidget(
+  QWidget *amplificationRow =
       makeSliderRow(tr("Amplification (dB):"), -200, 200,
-                    &m_amplificationSlider, &m_amplificationValue));
+                    &m_amplificationSlider, &m_amplificationValue);
+  playbackBody->layout()->addWidget(amplificationRow);
   m_normalizeCheck = new QCheckBox(tr("Normalize audio"), playbackBody);
   playbackBody->layout()->addWidget(m_normalizeCheck);
 
+#ifdef MS_ENABLE_MPV
   connect(m_amplificationSlider, &QSlider::valueChanged, this,
           [this](int value) {
             m_amplificationValue->setText(sliderValueText(value, 1));
@@ -108,6 +114,17 @@ void SettingsWidget::setupUi() {
   connect(m_normalizeCheck, &QCheckBox::toggled, this, [this](bool checked) {
     AppState::instance()->setNormalize(checked);
   });
+#else
+  const QString unavailable =
+      tr("Amplification and normalization require the libmpv backend.");
+  amplificationRow->setEnabled(false);
+  amplificationRow->setToolTip(unavailable);
+  m_normalizeCheck->setEnabled(false);
+  m_normalizeCheck->setToolTip(unavailable);
+  auto *unavailableLabel = new QLabel(unavailable, playbackBody);
+  unavailableLabel->setWordWrap(true);
+  playbackBody->layout()->addWidget(unavailableLabel);
+#endif
 
   // General settings
   QWidget *generalBody = nullptr;
@@ -215,12 +232,21 @@ void SettingsWidget::setupUi() {
 
   generalBody->layout()->addWidget(m_shuffleBeforePlayingAllCheck);
 
-  generalBody->layout()->addWidget(
+  QWidget *targetNormalizationRow =
       makeSliderRow(tr("Target Normalization (dB):"), -200, 200,
-                    &m_targetNormalizationSlider, &m_targetNormalizationValue));
-  generalBody->layout()->addWidget(
+                    &m_targetNormalizationSlider, &m_targetNormalizationValue);
+  generalBody->layout()->addWidget(targetNormalizationRow);
+  QWidget *maxNormalizationRow =
       makeSliderRow(tr("Max Normalization (dB):"), -200, 200,
-                    &m_maxNormalizationSlider, &m_maxNormalizationValue));
+                    &m_maxNormalizationSlider, &m_maxNormalizationValue);
+  generalBody->layout()->addWidget(maxNormalizationRow);
+
+#ifndef MS_ENABLE_MPV
+  targetNormalizationRow->setEnabled(false);
+  targetNormalizationRow->setToolTip(unavailable);
+  maxNormalizationRow->setEnabled(false);
+  maxNormalizationRow->setToolTip(unavailable);
+#endif
 
   auto *generalForm = new QWidget(generalBody);
   auto *generalFormLayout = new QFormLayout(generalForm);
@@ -278,6 +304,7 @@ void SettingsWidget::setupUi() {
           [this](bool checked) {
             AppState::instance()->setShuffleBeforePlayingAll(checked);
           });
+#ifdef MS_ENABLE_MPV
   connect(m_targetNormalizationSlider, &QSlider::valueChanged, this,
           [this](int value) {
             m_targetNormalizationValue->setText(sliderValueText(value, 1));
@@ -288,6 +315,7 @@ void SettingsWidget::setupUi() {
             m_maxNormalizationValue->setText(sliderValueText(value, 1));
             AppState::instance()->setMaxNormalizationDbs(value / 10.0);
           });
+#endif
   connect(m_searchHistoryLimitSpin, &QSpinBox::valueChanged, this,
           [this](int value) {
             AppState::instance()->setSearchHistoryLimit(value);
@@ -395,19 +423,31 @@ QWidget *SettingsWidget::makeSliderRow(const QString &label, int min, int max,
 void SettingsWidget::updateFromState() {
   AppState *state = AppState::instance();
 
-  m_amplificationSlider->setValue(qRound(state->amplification() * 10.0));
+  {
+    QSignalBlocker blocker(m_amplificationSlider);
+    m_amplificationSlider->setValue(qRound(state->amplification() * 10.0));
+  }
   m_amplificationValue->setText(
       sliderValueText(m_amplificationSlider->value(), 1));
-  m_normalizeCheck->setChecked(state->normalize());
+  {
+    QSignalBlocker blocker(m_normalizeCheck);
+    m_normalizeCheck->setChecked(state->normalize());
+  }
 
   m_shuffleBeforePlayingAllCheck->setChecked(state->shuffleBeforePlayingAll());
 
-  m_targetNormalizationSlider->setValue(
-      qRound(state->targetNormalizationDbs() * 10.0));
+  {
+    QSignalBlocker blocker(m_targetNormalizationSlider);
+    m_targetNormalizationSlider->setValue(
+        qRound(state->targetNormalizationDbs() * 10.0));
+  }
   m_targetNormalizationValue->setText(
       sliderValueText(m_targetNormalizationSlider->value(), 1));
-  m_maxNormalizationSlider->setValue(
-      qRound(state->maxNormalizationDbs() * 10.0));
+  {
+    QSignalBlocker blocker(m_maxNormalizationSlider);
+    m_maxNormalizationSlider->setValue(
+        qRound(state->maxNormalizationDbs() * 10.0));
+  }
   m_maxNormalizationValue->setText(
       sliderValueText(m_maxNormalizationSlider->value(), 1));
 

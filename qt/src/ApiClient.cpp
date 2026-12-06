@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QtConcurrent>
+#include <limits>
 
 extern "C" {
 #include "libmusicserver.h"
@@ -71,9 +72,15 @@ QFuture<QJsonDocument> ApiClient::del(const QString &path,
 QFuture<QJsonDocument> ApiClient::getProgress() { return get("/progress"); }
 
 QFuture<double> ApiClient::getLoudness(const QString &trackId) {
-  return get(QString("/track/%1/loudness").arg(trackId))
-      .then(
-          [](const QJsonDocument &doc) { return doc.toVariant().toDouble(); });
+  // The endpoint returns a bare number, which QJsonDocument cannot parse.
+  return getBytes(QString("/track/%1/loudness").arg(trackId))
+      .then([trackId](const QByteArray &data) {
+        bool ok = false;
+        const double loudness = data.trimmed().toDouble(&ok);
+        qDebug() << "getLoudness" << trackId << data.trimmed() << "->"
+                 << loudness;
+        return ok ? loudness : std::numeric_limits<double>::quiet_NaN();
+      });
 }
 
 QFuture<TrackData> ApiClient::loadTrackByPath(const QString &encodedPath) {

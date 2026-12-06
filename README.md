@@ -71,6 +71,8 @@ Once complete, the final apk will be in `build/org.msxrv.musicserver.apk`
 
 For desktop only, currently only for Linux.
 
+The Qt frontend can use libmpv for audio playback and amplification. Install the libmpv development package (e.g. `libmpv-dev`). To build without it, pass `-DMS_ENABLE_MPV=OFF`; playback falls back to Qt Multimedia, and amplification and normalization are disabled in the UI.
+
 ```
 cmake -B build/ -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/.local
 cmake --build build/ -j
