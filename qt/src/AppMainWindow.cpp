@@ -927,6 +927,8 @@ void AppMainWindow::updateNormalization() {
   }
 
   m_loudnessTrackId = track->id;
+  statusBar()->showMessage(
+      tr("Obtaining loudness for %1...").arg(track->name));
   m_loudnessWatcher->setFuture(m_api->getLoudness(track->id));
 #endif
 }
@@ -951,6 +953,10 @@ void AppMainWindow::onLoudnessFinished() {
   const double gain = qMin(state->targetNormalizationDbs() - loudness,
                            state->maxNormalizationDbs());
   state->setAmplification(gain);
+  statusBar()->showMessage(tr("Loudness amplification set to %1 dB (track "
+                             "loudness: %2 dB)")
+                               .arg(gain, 0, 'f', 1)
+                               .arg(loudness, 0, 'f', 1));
 #endif
 }
 
