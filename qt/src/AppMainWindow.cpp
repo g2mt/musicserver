@@ -435,7 +435,10 @@ void AppMainWindow::setupLeftPanel() {
 
   connect(m_fileBrowser, &FileBrowserWidget::showTracksInPath, this,
           [this](const QString &relativePath) {
-            const QString query = QString("path:\"%1\"").arg(relativePath);
+            const QString path = relativePath.isEmpty()
+                                     ? relativePath
+                                     : relativePath + "/";
+            const QString query = QString("path:\"%1\"").arg(path);
             AppState::instance()->setSearchQuery(query, 0);
           });
   connect(

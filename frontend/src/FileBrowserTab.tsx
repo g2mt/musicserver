@@ -34,7 +34,8 @@ function DirectoryRow({ path, isLocationBar = false }: DirectoryRowProps) {
         title="Show tracks in this path"
         onClick={(e) => {
           e.preventDefault();
-          c.interactiveSetSearchQuery(`path:"${path.join("/")}"`);
+          const joined = path.join("/");
+          c.interactiveSetSearchQuery(`path:"${joined ? joined + "/" : ""}"`);
           c.setLeftTab("tracks");
         }}
       >
