@@ -486,6 +486,10 @@ export function App() {
           e.preventDefault();
           c.as.setProgress((prev) => prev + 10);
           break;
+        case "/":
+          e.preventDefault();
+          searchBarRef.current?.focus();
+          break;
         case "(":
           e.preventDefault();
           c.setVolume((prev) => Math.max(0, prev - 0.05));

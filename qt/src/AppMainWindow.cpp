@@ -558,6 +558,10 @@ void AppMainWindow::setupShortcuts() {
   connect(lShortcut, &QShortcut::activated, this,
           [state]() { state->setProgress(state->progress() + 10.0); });
 
+  auto *slashShortcut = new QShortcut(QKeySequence(Qt::Key_Slash), this);
+  connect(slashShortcut, &QShortcut::activated, this,
+          [this]() { m_searchInput->setFocus(); });
+
   auto *backShortcut =
       new QShortcut(QKeySequence(Qt::ALT | Qt::Key_Left), this);
   connect(backShortcut, &QShortcut::activated, this,
