@@ -103,6 +103,11 @@ void SettingsWidget::setupUi() {
                     &m_amplificationSlider, &m_amplificationValue);
   playbackBody->layout()->addWidget(amplificationRow);
   m_normalizeCheck = new QCheckBox(tr("Normalize audio"), playbackBody);
+  m_normalizeCheck->setToolTip(
+      tr("When enabled, the amplification is set automatically for each track: "
+         "the target normalization minus the track's loudness, capped at the "
+         "max normalization. The amplification slider shows this value and is "
+         "reset to 0 dB when disabled."));
   playbackBody->layout()->addWidget(m_normalizeCheck);
 
 #ifdef MS_ENABLE_MPV

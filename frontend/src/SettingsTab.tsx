@@ -85,7 +85,12 @@ export function SettingsTab() {
               c.as.setNormalize(!c.as.normalize);
             }}
           />
-          <label htmlFor="setting-normalize">Normalize audio</label>
+          <label
+            htmlFor="setting-normalize"
+            title="When enabled, the amplification is set automatically for each track: the target normalization minus the track's loudness, capped at the max normalization. The amplification slider shows this value and is reset to 0 dB when disabled."
+          >
+            Normalize audio
+          </label>
         </div>
         {import.meta.env.MS_ANDROID && (
           <div>
