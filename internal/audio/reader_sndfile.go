@@ -1,4 +1,4 @@
-//go:build has_sndfile
+//go:build has_sndfile && !has_avformat
 
 package audio
 

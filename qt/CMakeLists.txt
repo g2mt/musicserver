@@ -14,6 +14,7 @@ set(QT_MIN_VERSION "6.2" CACHE STRING "Minimum Qt version")
 option(MS_ENABLE_MPRIS "Enable MPRIS integration" ON)
 option(MS_ENABLE_MPV
   "Use libmpv for audio playback (enables amplification and normalization)" ON)
+option(MS_USE_AVFORMAT "Use libavformat/libavcodec for audio decoding" ON)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Widgets Multimedia Concurrent)
 if(MS_ENABLE_MPRIS)
@@ -26,9 +27,24 @@ if(MS_ENABLE_MPV)
   pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 endif()
 
+set(HAVE_AVFORMAT OFF)
+if(MS_USE_AVFORMAT)
+  pkg_check_modules(AVFORMAT QUIET IMPORTED_TARGET libavformat libavcodec libavutil libswresample)
+  if(AVFORMAT_FOUND)
+    set(HAVE_AVFORMAT ON)
+  endif()
+endif()
+
 ### Backend — libmusicserver.a built for the native target
 set(BACKEND_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/backend)
 set(BACKEND_INSTALL_DIR ${CMAKE_CURRENT_BINARY_DIR})
+if(HAVE_AVFORMAT)
+  set(MS_BACKEND_AVFORMAT ON)
+  set(MS_BACKEND_SNDFILE OFF)
+else()
+  set(MS_BACKEND_AVFORMAT OFF)
+  set(MS_BACKEND_SNDFILE ON)
+endif()
 
 add_custom_target(backend ALL
   COMMAND ${CMAKE_COMMAND}
@@ -38,7 +54,8 @@ add_custom_target(backend ALL
     -DMS_BUILD_LIB_STATIC=ON
     -DMS_GOARCH=${MS_GOARCH}
     -DMS_EMB_EBUR128=ON
-    -DMS_USE_SNDFILE=ON
+    -DMS_USE_AVFORMAT=${MS_BACKEND_AVFORMAT}
+    -DMS_USE_SNDFILE=${MS_BACKEND_SNDFILE}
   COMMAND ${CMAKE_COMMAND}
     --build ${BACKEND_BUILD_DIR}
     --target libmusicserver
@@ -119,10 +136,14 @@ target_link_libraries(musicserver_qt PRIVATE
   Qt6::Widgets
   Qt6::Multimedia
   Qt6::Concurrent
-  sndfile
   ${TAGLIB_LIBRARIES}
   ebur128
 )
+if(HAVE_AVFORMAT)
+  target_link_libraries(musicserver_qt PRIVATE PkgConfig::AVFORMAT)
+else()
+  target_link_libraries(musicserver_qt PRIVATE sndfile)
+endif()
 if(MS_ENABLE_MPRIS)
   target_link_libraries(musicserver_qt PRIVATE Qt6::DBus)
 endif()
