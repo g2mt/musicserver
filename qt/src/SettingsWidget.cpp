@@ -113,6 +113,7 @@ void SettingsWidget::setupUi() {
           });
   connect(m_normalizeCheck, &QCheckBox::toggled, this, [this](bool checked) {
     AppState::instance()->setNormalize(checked);
+    QSettings().setValue("normalize", checked);
   });
 #else
   const QString unavailable =

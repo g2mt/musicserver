@@ -370,6 +370,7 @@ void AppState::loadConfig() {
   setShuffleBeforePlayingAll(
       settings.value("shuffleBeforePlayingAll", true).toBool());
   setSearchHistoryLimit(settings.value("searchHistoryLimit", 10).toInt());
+  setNormalize(settings.value("normalize", false).toBool());
   setTargetNormalizationDbs(
       settings.value("targetNormalizationDbs", 0.0).toDouble());
   setMaxNormalizationDbs(settings.value("maxNormalizationDbs", 8.0).toDouble());
@@ -400,6 +401,7 @@ void AppState::saveConfig() {
   settings.setValue("muted", m_muted);
   settings.setValue("shuffleBeforePlayingAll", m_shuffleBeforePlayingAll);
   settings.setValue("searchHistoryLimit", m_searchHistoryLimit);
+  settings.setValue("normalize", m_normalize);
   settings.setValue("targetNormalizationDbs", m_targetNormalizationDbs);
   settings.setValue("maxNormalizationDbs", m_maxNormalizationDbs);
   settings.setValue("searchQuery", m_searchQuery);
