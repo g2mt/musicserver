@@ -30,7 +30,7 @@ import SearchBar from "src/SearchBar";
 import { SearchSuggestions } from "src/SearchSuggestions";
 import { SettingsTab } from "src/SettingsTab";
 import { getTrackCover } from "src/Track";
-import type { TrackData, TrackListResult } from "src/TrackData";
+import type { TrackListResult } from "src/TrackData";
 import { TrackList } from "src/TrackList";
 import { type SerializedTrackQueue, useTrackQueue } from "src/TrackQueue";
 import { fetchAPI } from "src/apiServer";
@@ -212,17 +212,11 @@ export function App() {
             c.oldSearchQuery.current = null;
             toast.warn(<>No tracks found</>);
           } else {
-            setFullTracks([]);
-            c.queue.setTrackState((prev) =>
-              prev.type === "full" ? { type: "full", data: [], index: null } : prev,
-            );
+            c.queue.setFullTracks([]);
             setHashSearchQuery(c.searchQuery); // save on empty
           }
         } else {
-          setFullTracks(data);
-          c.queue.setTrackState((prev) =>
-            prev.type === "full" ? { type: "full", data, index: null } : prev,
-          );
+          c.queue.setFullTracks(data);
           setHashSearchQuery(c.searchQuery); // save on success
           c.oldSearchQuery.current = null;
         }
@@ -247,7 +241,6 @@ export function App() {
   useEffect(c.refreshSearch, [c.searchQuery]);
 
   // Tracks
-  const [fullTracks, setFullTracks] = useState<TrackData[]>([]);
   c.onRescanned = () => {
     c.refreshSearch();
   };
@@ -590,7 +583,7 @@ export function App() {
                 {c.leftTab === "bookmarks" && <BookmarksTab />}
                 {c.leftTab === "tracks" && (
                   <MainTracksTab
-                    tracks={fullTracks}
+                    tracks={c.queue.fullTracks}
                     parentElement={appLeftSide}
                   />
                 )}

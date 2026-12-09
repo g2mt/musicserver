@@ -9,6 +9,17 @@
 
 AppState *AppState::s_instance = nullptr;
 
+static int findCurrentTrackIndex(const QList<TrackData> &tracks,
+                                 const TrackData &currentTrack) {
+  if (currentTrack.id.isEmpty())
+    return 0;
+  for (int i = 0; i < tracks.size(); ++i) {
+    if (tracks.at(i).id == currentTrack.id)
+      return i;
+  }
+  return 0;
+}
+
 AppState::AppState(QObject *parent) : QObject(parent) {
   qRegisterMetaType<TrackQueueState>("TrackQueueState");
 }
@@ -146,6 +157,7 @@ void AppState::setResultLimit(int limit) {
 // --- Queue ---
 
 TrackQueueState AppState::trackState() const { return m_trackState; }
+QList<TrackData> AppState::fullTracks() const { return m_fullTracks; }
 
 bool AppState::canNext() const {
   if (m_repeat == RepeatMode::Track)
@@ -173,6 +185,18 @@ void AppState::setTrackStateIndex(int index) {
   emit queueIndexChanged(index);
 }
 
+void AppState::setFullTracks(const QList<TrackData> &tracks) {
+  m_fullTracks = tracks;
+  emit fullTracksChanged(tracks);
+
+  if (m_trackState.type == TrackQueueStateType::Full) {
+    TrackQueueState next = m_trackState;
+    next.data = tracks;
+    next.index = findCurrentTrackIndex(tracks, m_currentTrack);
+    setTrackState(next);
+  }
+}
+
 void AppState::queueAddAll(const QList<TrackData> &tracks) {
   if (tracks.isEmpty())
     return;
@@ -187,15 +211,20 @@ void AppState::queueAddAll(const QList<TrackData> &tracks) {
 }
 
 void AppState::queueRemove(int index) {
-  if (m_trackState.type == TrackQueueStateType::Full) {
-    setTrackState({TrackQueueStateType::Queued, {}, -1});
-    return;
-  }
+  if (m_trackState.type == TrackQueueStateType::Full)
+    return; // not meant to be removed
   if (index < 0 || index >= m_trackState.data.size())
     return;
 
   TrackQueueState next = m_trackState;
   next.data.removeAt(index);
+  if (next.data.isEmpty()) {
+    next.type = TrackQueueStateType::Full;
+    next.data = m_fullTracks;
+    next.index = findCurrentTrackIndex(m_fullTracks, m_currentTrack);
+    setTrackState(next);
+    return;
+  }
   if (next.index == index)
     next.index = -1;
   else if (next.index > index)
@@ -204,7 +233,10 @@ void AppState::queueRemove(int index) {
 }
 
 void AppState::queueClear() {
-  setTrackState({TrackQueueStateType::Queued, {}, -1});
+  if (m_trackState.type == TrackQueueStateType::Full)
+    return; // not meant to be removed
+  setTrackState({TrackQueueStateType::Full, m_fullTracks,
+                 findCurrentTrackIndex(m_fullTracks, m_currentTrack)});
 }
 
 void AppState::queueShuffle() {

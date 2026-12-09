@@ -28,6 +28,8 @@ export type TrackQueueState = {
 };
 
 export interface TrackQueue {
+  fullTracks: TrackData[];
+  setFullTracks: Dispatch<SetStateAction<TrackData[]>>;
   trackState: TrackQueueState;
   setTrackState: Dispatch<SetStateAction<TrackQueueState>>;
   add: (track: TrackData | TrackData[]) => void;
@@ -44,11 +46,19 @@ export interface TrackQueue {
 }
 
 export function useTrackQueue(as: AudioState): TrackQueue {
+  const [fullTracks, setFullTracks] = useState<TrackData[]>([]);
   const [trackState, setTrackState] = useState<TrackQueueState>({ type: "full", data: [], index: null });
   const activeTracks = trackState.data;
   const index = trackState.index;
   const [trackNavigated, setTrackNavigated] = useState(false);
   const [repeat, setRepeat] = useState<"track" | "queue" | null>(null);
+
+  const findCurrentTrackIndex = (tracks: TrackData[]) => {
+    const currentTrackId = as.currentTrack?.id;
+    if (!currentTrackId) return 0;
+    const index = tracks.findIndex((track) => track.id === currentTrackId);
+    return index === -1 ? 0 : index;
+  };
 
   useEffect(() => {
     window._requestSaveTrackQueue = () => {
@@ -68,6 +78,23 @@ export function useTrackQueue(as: AudioState): TrackQueue {
   });
 
   return {
+    fullTracks,
+    setFullTracks: (action: TrackData[] | ((prevState: TrackData[]) => TrackData[])) => {
+      setFullTracks((old) => {
+        const fullTracks = typeof action === "function" ? action(old) : action;
+        setTrackState((prev) => {
+          if (prev.type === "full") {
+            return {
+              type: "full",
+              data: fullTracks,
+              index: findCurrentTrackIndex(fullTracks),
+            };
+          }
+          return prev;
+        });
+        return fullTracks;
+      });
+    },
     trackState,
     setTrackState,
     add: (track: TrackData | TrackData[]) => {
@@ -86,26 +113,34 @@ export function useTrackQueue(as: AudioState): TrackQueue {
       }
     },
     remove: (toRemove?: number) => {
-      if (trackState.type === "full") {
-        setTrackState({ type: "queued", data: [], index: null });
-        return;
-      }
-      if (typeof toRemove === "number") {
-        setTrackState((prev) => ({
+      setTrackState((prev) => {
+        if (prev.type === "full") {
+          return prev; // not meant to be removed
+        }
+        const data =
+          typeof toRemove === "number"
+            ? prev.data.filter((_, i) => i !== toRemove)
+            : [];
+        if (data.length === 0) {
+          return {
+            type: "full",
+            data: fullTracks,
+            index: findCurrentTrackIndex(fullTracks),
+          };
+        }
+        return {
           type: "queued",
-          data: prev.data.filter(
-            (_, i) => i !== toRemove,
-          ),
+          data,
           index:
-            prev.index !== null && prev.index < toRemove
+            typeof toRemove === "number" &&
+            prev.index !== null &&
+            prev.index < toRemove
               ? prev.index - 1
               : prev.index === toRemove
                 ? null
                 : prev.index,
-        }));
-      } else {
-        setTrackState({ type: "queued", data: [], index: null });
-      }
+        };
+      });
     },
     canPrev: () => {
       const prevIndex = (index ?? 0) - 1;

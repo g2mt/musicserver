@@ -39,6 +39,7 @@ public:
 
   // Queue state
   TrackQueueState trackState() const;
+  QList<TrackData> fullTracks() const;
   bool canNext() const;
   bool canPrev() const;
 
@@ -87,6 +88,7 @@ public slots:
   // Queue
   void setTrackState(const TrackQueueState &state);
   void setTrackStateIndex(int index);
+  void setFullTracks(const QList<TrackData> &tracks);
   void queueAddAll(const QList<TrackData> &tracks);
   void queueRemove(int index);
   void queueClear();
@@ -142,6 +144,7 @@ signals:
 
   // Queue
   void trackStateChanged(const TrackQueueState &state);
+  void fullTracksChanged(const QList<TrackData> &tracks);
   void queueIndexChanged(int index);
 
   // UI
@@ -189,6 +192,7 @@ private:
 
   // Queue
   TrackQueueState m_trackState;
+  QList<TrackData> m_fullTracks;
 
   // UI
   LeftTab m_leftTab = LeftTab::Tracks;

@@ -126,6 +126,11 @@ AppMainWindow::AppMainWindow(QWidget *parent)
   connect(state, &AppState::queueCollapsedChanged, this,
           [this](bool collapsed) { m_queueListView->setVisible(!collapsed); });
 
+  connect(state, &AppState::fullTracksChanged, this,
+          [this](const QList<TrackData> &tracks) {
+            m_trackListView->setTracks(tracks);
+          });
+
   connect(state, &AppState::trackStateChanged, this,
           [this](const TrackQueueState &trackState) {
             if (trackState.type == TrackQueueStateType::Queued) {
@@ -747,10 +752,8 @@ void AppMainWindow::onSearchResultFinished() {
 
   qDebug() << "onSearchResultFinished: loaded" << tracks.size() << "tracks";
 
-  m_trackListView->setTracks(tracks);
   AppState *state = AppState::instance();
-  if (state->trackState().type == TrackQueueStateType::Full)
-    state->setTrackState({TrackQueueStateType::Full, tracks, -1});
+  state->setFullTracks(tracks);
   updateTrackHighlights();
   statusBar()->showMessage(QString("Loaded %1 tracks").arg(tracks.size()));
 
