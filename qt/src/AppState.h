@@ -32,6 +32,7 @@ public:
 
   // Search state
   QString searchQuery() const;
+  QString searchQueryWithAffixes() const;
   QString resultSort() const;
   bool resultDesc() const;
   int resultLimit() const;
@@ -46,6 +47,10 @@ public:
   bool tracksListCollapsed() const;
   bool queueCollapsed() const;
   bool shuffleBeforePlayingAll() const;
+  bool searchPrependEnabled() const;
+  QString searchPrepend() const;
+  bool searchAppendEnabled() const;
+  QString searchAppend() const;
   int searchHistoryLimit() const;
 
   // File browser
@@ -95,6 +100,10 @@ public slots:
   void setTracksListCollapsed(bool collapsed);
   void setQueueCollapsed(bool collapsed);
   void setShuffleBeforePlayingAll(bool shuffle);
+  void setSearchPrependEnabled(bool enabled);
+  void setSearchPrepend(const QString &text);
+  void setSearchAppendEnabled(bool enabled);
+  void setSearchAppend(const QString &text);
   void setSearchHistoryLimit(int limit);
 
   // File browser
@@ -140,6 +149,10 @@ signals:
   void tracksListCollapsedChanged(bool collapsed);
   void queueCollapsedChanged(bool collapsed);
   void shuffleBeforePlayingAllChanged(bool shuffle);
+  void searchPrependEnabledChanged(bool enabled);
+  void searchPrependChanged(const QString &text);
+  void searchAppendEnabledChanged(bool enabled);
+  void searchAppendChanged(const QString &text);
   void searchHistoryLimitChanged(int limit);
 
   // File browser
@@ -182,6 +195,10 @@ private:
   bool m_tracksListCollapsed = false;
   bool m_queueCollapsed = false;
   bool m_shuffleBeforePlayingAll = true;
+  bool m_searchPrependEnabled = false;
+  QString m_searchPrepend;
+  bool m_searchAppendEnabled = false;
+  QString m_searchAppend;
   int m_searchHistoryLimit = 10;
 
   // File browser

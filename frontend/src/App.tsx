@@ -15,6 +15,7 @@ import {
   type AppState,
   type Bookmark,
   type SearchQuery,
+  applySearchAffixes,
   mergeConfig,
   saveConfig,
 } from "src/AppState";
@@ -116,6 +117,10 @@ export function App() {
   [c.showOnlyQueueAfterEnqueue, c.setShowOnlyQueueAfterEnqueue] =
     useState(false);
   [c.shuffleBeforePlayingAll, c.setShuffleBeforePlayingAll] = useState(true);
+  [c.searchPrependEnabled, c.setSearchPrependEnabled] = useState(false);
+  [c.searchPrepend, c.setSearchPrepend] = useState("");
+  [c.searchAppendEnabled, c.setSearchAppendEnabled] = useState(false);
+  [c.searchAppend, c.setSearchAppend] = useState("");
   [c.showTracksListOnTabChange, c.setShowTracksListOnTabChange] =
     useState(false);
   [c.searchHistoryLimit, c.setSearchHistoryLimit] = useState(50);
@@ -194,7 +199,7 @@ export function App() {
     // https://react.dev/learn/you-might-not-need-an-effect#fetching-data
     let ignored = false;
     fetchAPI("/track", {
-      q: c.searchQuery.q,
+      q: applySearchAffixes(c, c.searchQuery.q),
       limit: c.searchQuery.limit.toString(),
     })
       .then((result: TrackListResult) => {

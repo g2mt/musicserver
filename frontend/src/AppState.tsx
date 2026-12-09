@@ -47,6 +47,10 @@ export const AppStateSchema = z.object({
   showBlurredCover: z.boolean().default(true),
   showOnlyQueueAfterEnqueue: z.boolean().default(false),
   shuffleBeforePlayingAll: z.boolean().default(true),
+  searchPrependEnabled: z.boolean().default(false),
+  searchPrepend: z.string().default(""),
+  searchAppendEnabled: z.boolean().default(false),
+  searchAppend: z.string().default(""),
   searchHistoryLimit: z.number().min(0).max(9999).default(10),
   showTracksListOnTabChange: z.boolean().default(false),
   targetNormalizationDbs: z.number().default(0),
@@ -100,6 +104,10 @@ export interface AppState extends AppStateData {
 
   // config setters
   setShuffleBeforePlayingAll: Dispatch<SetStateAction<boolean>>;
+  setSearchPrependEnabled: Dispatch<SetStateAction<boolean>>;
+  setSearchPrepend: Dispatch<SetStateAction<string>>;
+  setSearchAppendEnabled: Dispatch<SetStateAction<boolean>>;
+  setSearchAppend: Dispatch<SetStateAction<string>>;
   setShowTracksListOnTabChange: Dispatch<SetStateAction<boolean>>;
   setDarkMode: Dispatch<SetStateAction<boolean>>;
   setShowBlurredCover: Dispatch<SetStateAction<boolean>>;
@@ -147,6 +155,16 @@ export const AppContext = createContext<AppState | null>(null);
 
 const CONFIG_KEY = "_config";
 
+export function applySearchAffixes(state: AppState, q: string): string {
+  if (!q.trim()) return q;
+  const parts = [q.trim()];
+  if (state.searchPrependEnabled && state.searchPrepend.trim())
+    parts.unshift(state.searchPrepend.trim());
+  if (state.searchAppendEnabled && state.searchAppend.trim())
+    parts.push(state.searchAppend.trim());
+  return parts.join(" ");
+}
+
 export function mergeConfig(dest: AppState) {
   const saved = Settings.getItem(CONFIG_KEY);
   if (saved) {
@@ -164,6 +182,14 @@ export function mergeConfig(dest: AppState) {
         dest.setShowOnlyQueueAfterEnqueue(config.showOnlyQueueAfterEnqueue);
       if (config.shuffleBeforePlayingAll !== undefined)
         dest.setShuffleBeforePlayingAll(config.shuffleBeforePlayingAll);
+      if (config.searchPrependEnabled !== undefined)
+        dest.setSearchPrependEnabled(config.searchPrependEnabled);
+      if (config.searchPrepend !== undefined)
+        dest.setSearchPrepend(config.searchPrepend);
+      if (config.searchAppendEnabled !== undefined)
+        dest.setSearchAppendEnabled(config.searchAppendEnabled);
+      if (config.searchAppend !== undefined)
+        dest.setSearchAppend(config.searchAppend);
       if (config.searchHistoryLimit !== undefined)
         dest.setSearchHistoryLimit(config.searchHistoryLimit);
       if (config.showTracksListOnTabChange !== undefined)
@@ -194,6 +220,10 @@ export function saveConfig(state: AppState) {
     showBlurredCover: state.showBlurredCover,
     showOnlyQueueAfterEnqueue: state.showOnlyQueueAfterEnqueue,
     shuffleBeforePlayingAll: state.shuffleBeforePlayingAll,
+    searchPrependEnabled: state.searchPrependEnabled,
+    searchPrepend: state.searchPrepend,
+    searchAppendEnabled: state.searchAppendEnabled,
+    searchAppend: state.searchAppend,
     searchHistoryLimit: state.searchHistoryLimit,
     showTracksListOnTabChange: state.showTracksListOnTabChange,
     targetNormalizationDbs: state.targetNormalizationDbs,

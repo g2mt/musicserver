@@ -161,6 +161,57 @@ export function SettingsTab() {
         <div>
           <input
             type="checkbox"
+            id="setting-search-prepend-enabled"
+            checked={c.searchPrependEnabled}
+            onChange={() => {
+              c.setSearchPrependEnabled(!c.searchPrependEnabled);
+              setUnsaved(true);
+            }}
+          />
+          <label htmlFor="setting-search-prepend-enabled">
+            Prepend to all searches
+          </label>
+          <p>
+            <input
+              type="text"
+              id="setting-search-prepend"
+              placeholder={'Negative searches like "-instrumental"...'}
+              value={c.searchPrepend}
+              onChange={(e) => {
+                c.setSearchPrepend(e.target.value);
+                setUnsaved(true);
+              }}
+            />
+          </p>
+        </div>
+        <div>
+          <input
+            type="checkbox"
+            id="setting-search-append-enabled"
+            checked={c.searchAppendEnabled}
+            onChange={() => {
+              c.setSearchAppendEnabled(!c.searchAppendEnabled);
+              setUnsaved(true);
+            }}
+          />
+          <label htmlFor="setting-search-append-enabled">
+            Append to all searches
+          </label>
+          <p>
+            <input
+              type="text"
+              id="setting-search-append"
+              value={c.searchAppend}
+              onChange={(e) => {
+                c.setSearchAppend(e.target.value);
+                setUnsaved(true);
+              }}
+            />
+          </p>
+        </div>
+        <div>
+          <input
+            type="checkbox"
             id="setting-show-tracks-list-on-tab-change"
             checked={c.showTracksListOnTabChange}
             onChange={() => {
@@ -279,6 +330,10 @@ export function SettingsTab() {
       c.showBlurredCover,
       c.showOnlyQueueAfterEnqueue,
       c.shuffleBeforePlayingAll,
+      c.searchPrependEnabled,
+      c.searchPrepend,
+      c.searchAppendEnabled,
+      c.searchAppend,
       c.showTracksListOnTabChange,
       c.targetNormalizationDbs,
       c.maxNormalizationDbs,

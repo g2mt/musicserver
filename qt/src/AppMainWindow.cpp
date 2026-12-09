@@ -683,7 +683,7 @@ void AppMainWindow::onTabClicked(int index) {
 
 void AppMainWindow::refreshSearch() {
   AppState *state = AppState::instance();
-  QString q = state->searchQuery();
+  QString q = state->searchQueryWithAffixes();
 
   qDebug() << "refreshSearch: query=" << q << "limit=-1";
 
@@ -836,7 +836,7 @@ void AppMainWindow::addAllTracks() { fetchAllTracks(TrackFetchAction::AddAll); }
 void AppMainWindow::fetchAllTracks(TrackFetchAction action) {
   m_trackFetchAction = action;
   QJsonObject params;
-  params["q"] = AppState::instance()->searchQuery();
+  params["q"] = AppState::instance()->searchQueryWithAffixes();
   params["limit"] = "-1";
   m_trackFetchWatcher->setFuture(m_api->get("/track", params));
 }

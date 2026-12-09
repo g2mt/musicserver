@@ -59,6 +59,20 @@ SettingsWidget::SettingsWidget(QWidget *parent)
           [this](bool shuffle) {
             m_shuffleBeforePlayingAllCheck->setChecked(shuffle);
           });
+  connect(state, &AppState::searchPrependEnabledChanged, this,
+          [this](bool enabled) { m_searchPrependCheck->setChecked(enabled); });
+  connect(state, &AppState::searchPrependChanged, this,
+          [this](const QString &text) {
+            if (m_searchPrependEdit->text() != text)
+              m_searchPrependEdit->setText(text);
+          });
+  connect(state, &AppState::searchAppendEnabledChanged, this,
+          [this](bool enabled) { m_searchAppendCheck->setChecked(enabled); });
+  connect(state, &AppState::searchAppendChanged, this,
+          [this](const QString &text) {
+            if (m_searchAppendEdit->text() != text)
+              m_searchAppendEdit->setText(text);
+          });
   connect(state, &AppState::targetNormalizationDbsChanged, this,
           [this](double db) {
             QSignalBlocker blocker(m_targetNormalizationSlider);
@@ -238,6 +252,28 @@ void SettingsWidget::setupUi() {
 
   generalBody->layout()->addWidget(m_shuffleBeforePlayingAllCheck);
 
+  auto *searchPrependRow = new QWidget(generalBody);
+  auto *searchPrependLayout = new QVBoxLayout(searchPrependRow);
+  searchPrependLayout->setContentsMargins(0, 0, 0, 0);
+  m_searchPrependCheck =
+      new QCheckBox(tr("Prepend to all searches"), searchPrependRow);
+  m_searchPrependEdit = new QLineEdit(searchPrependRow);
+  m_searchPrependEdit->setPlaceholderText(
+      tr("Negative searches like \"-instrumental\"..."));
+  searchPrependLayout->addWidget(m_searchPrependCheck);
+  searchPrependLayout->addWidget(m_searchPrependEdit);
+  generalBody->layout()->addWidget(searchPrependRow);
+
+  auto *searchAppendRow = new QWidget(generalBody);
+  auto *searchAppendLayout = new QVBoxLayout(searchAppendRow);
+  searchAppendLayout->setContentsMargins(0, 0, 0, 0);
+  m_searchAppendCheck =
+      new QCheckBox(tr("Append to all searches"), searchAppendRow);
+  m_searchAppendEdit = new QLineEdit(searchAppendRow);
+  searchAppendLayout->addWidget(m_searchAppendCheck);
+  searchAppendLayout->addWidget(m_searchAppendEdit);
+  generalBody->layout()->addWidget(searchAppendRow);
+
   QWidget *targetNormalizationRow =
       makeSliderRow(tr("Target Normalization (dB):"), -200, 200,
                     &m_targetNormalizationSlider, &m_targetNormalizationValue);
@@ -309,6 +345,20 @@ void SettingsWidget::setupUi() {
   connect(m_shuffleBeforePlayingAllCheck, &QCheckBox::toggled, this,
           [this](bool checked) {
             AppState::instance()->setShuffleBeforePlayingAll(checked);
+          });
+  connect(m_searchPrependCheck, &QCheckBox::toggled, this, [this](bool checked) {
+    AppState::instance()->setSearchPrependEnabled(checked);
+  });
+  connect(m_searchPrependEdit, &QLineEdit::textChanged, this,
+          [this](const QString &text) {
+            AppState::instance()->setSearchPrepend(text);
+          });
+  connect(m_searchAppendCheck, &QCheckBox::toggled, this, [this](bool checked) {
+    AppState::instance()->setSearchAppendEnabled(checked);
+  });
+  connect(m_searchAppendEdit, &QLineEdit::textChanged, this,
+          [this](const QString &text) {
+            AppState::instance()->setSearchAppend(text);
           });
 #ifdef MS_ENABLE_MPV
   connect(m_targetNormalizationSlider, &QSlider::valueChanged, this,
@@ -441,6 +491,22 @@ void SettingsWidget::updateFromState() {
   }
 
   m_shuffleBeforePlayingAllCheck->setChecked(state->shuffleBeforePlayingAll());
+  {
+    QSignalBlocker blocker(m_searchPrependCheck);
+    m_searchPrependCheck->setChecked(state->searchPrependEnabled());
+  }
+  {
+    QSignalBlocker blocker(m_searchPrependEdit);
+    m_searchPrependEdit->setText(state->searchPrepend());
+  }
+  {
+    QSignalBlocker blocker(m_searchAppendCheck);
+    m_searchAppendCheck->setChecked(state->searchAppendEnabled());
+  }
+  {
+    QSignalBlocker blocker(m_searchAppendEdit);
+    m_searchAppendEdit->setText(state->searchAppend());
+  }
 
   {
     QSignalBlocker blocker(m_targetNormalizationSlider);

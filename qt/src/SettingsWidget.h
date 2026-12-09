@@ -48,6 +48,10 @@ private:
 
   // General settings
   QCheckBox *m_shuffleBeforePlayingAllCheck = nullptr;
+  QCheckBox *m_searchPrependCheck = nullptr;
+  QLineEdit *m_searchPrependEdit = nullptr;
+  QCheckBox *m_searchAppendCheck = nullptr;
+  QLineEdit *m_searchAppendEdit = nullptr;
   QSlider *m_targetNormalizationSlider = nullptr;
   QLabel *m_targetNormalizationValue = nullptr;
   QSlider *m_maxNormalizationSlider = nullptr;

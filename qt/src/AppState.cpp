@@ -100,6 +100,21 @@ void AppState::setRepeat(RepeatMode mode) {
 // --- Search ---
 
 QString AppState::searchQuery() const { return m_searchQuery; }
+
+QString AppState::searchQueryWithAffixes() const {
+  const QString query = m_searchQuery.trimmed();
+  if (query.isEmpty())
+    return m_searchQuery;
+
+  QStringList parts;
+  if (m_searchPrependEnabled && !m_searchPrepend.trimmed().isEmpty())
+    parts.append(m_searchPrepend.trimmed());
+  parts.append(query);
+  if (m_searchAppendEnabled && !m_searchAppend.trimmed().isEmpty())
+    parts.append(m_searchAppend.trimmed());
+  return parts.join(' ');
+}
+
 QString AppState::resultSort() const { return m_resultSort; }
 bool AppState::resultDesc() const { return m_resultDesc; }
 int AppState::resultLimit() const { return m_resultLimit; }
@@ -263,6 +278,10 @@ bool AppState::queueCollapsed() const { return m_queueCollapsed; }
 bool AppState::shuffleBeforePlayingAll() const {
   return m_shuffleBeforePlayingAll;
 }
+bool AppState::searchPrependEnabled() const { return m_searchPrependEnabled; }
+QString AppState::searchPrepend() const { return m_searchPrepend; }
+bool AppState::searchAppendEnabled() const { return m_searchAppendEnabled; }
+QString AppState::searchAppend() const { return m_searchAppend; }
 int AppState::searchHistoryLimit() const { return m_searchHistoryLimit; }
 
 void AppState::setLeftTab(LeftTab tab) {
@@ -291,6 +310,34 @@ void AppState::setShuffleBeforePlayingAll(bool shuffle) {
     return;
   m_shuffleBeforePlayingAll = shuffle;
   emit shuffleBeforePlayingAllChanged(shuffle);
+}
+
+void AppState::setSearchPrependEnabled(bool enabled) {
+  if (m_searchPrependEnabled == enabled)
+    return;
+  m_searchPrependEnabled = enabled;
+  emit searchPrependEnabledChanged(enabled);
+}
+
+void AppState::setSearchPrepend(const QString &text) {
+  if (m_searchPrepend == text)
+    return;
+  m_searchPrepend = text;
+  emit searchPrependChanged(text);
+}
+
+void AppState::setSearchAppendEnabled(bool enabled) {
+  if (m_searchAppendEnabled == enabled)
+    return;
+  m_searchAppendEnabled = enabled;
+  emit searchAppendEnabledChanged(enabled);
+}
+
+void AppState::setSearchAppend(const QString &text) {
+  if (m_searchAppend == text)
+    return;
+  m_searchAppend = text;
+  emit searchAppendChanged(text);
 }
 
 void AppState::setSearchHistoryLimit(int limit) {
@@ -369,6 +416,12 @@ void AppState::loadConfig() {
   setMuted(settings.value("muted", false).toBool());
   setShuffleBeforePlayingAll(
       settings.value("shuffleBeforePlayingAll", true).toBool());
+  setSearchPrependEnabled(
+      settings.value("searchPrependEnabled", false).toBool());
+  setSearchPrepend(settings.value("searchPrepend", "").toString());
+  setSearchAppendEnabled(
+      settings.value("searchAppendEnabled", false).toBool());
+  setSearchAppend(settings.value("searchAppend", "").toString());
   setSearchHistoryLimit(settings.value("searchHistoryLimit", 10).toInt());
   setNormalize(settings.value("normalize", false).toBool());
   setTargetNormalizationDbs(
@@ -400,6 +453,10 @@ void AppState::saveConfig() {
   settings.setValue("volume", m_volume);
   settings.setValue("muted", m_muted);
   settings.setValue("shuffleBeforePlayingAll", m_shuffleBeforePlayingAll);
+  settings.setValue("searchPrependEnabled", m_searchPrependEnabled);
+  settings.setValue("searchPrepend", m_searchPrepend);
+  settings.setValue("searchAppendEnabled", m_searchAppendEnabled);
+  settings.setValue("searchAppend", m_searchAppend);
   settings.setValue("searchHistoryLimit", m_searchHistoryLimit);
   settings.setValue("normalize", m_normalize);
   settings.setValue("targetNormalizationDbs", m_targetNormalizationDbs);

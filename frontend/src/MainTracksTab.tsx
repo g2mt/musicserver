@@ -12,7 +12,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type RefObject, useContext } from "react";
 
-import { AppContext } from "src/AppState";
+import { AppContext, applySearchAffixes } from "src/AppState";
 import { ContextMenuItem, toggleContextMenu } from "src/ContextMenu";
 import { Option, Select } from "src/Select";
 import type { TrackData, TrackListResult } from "src/TrackData";
@@ -53,7 +53,10 @@ export function MainTracksTab({
   };
 
   const handlePlayAll = () => {
-    fetchAPI("/track", { q: c.searchQuery.q, limit: "-1" })
+    fetchAPI("/track", {
+      q: applySearchAffixes(c, c.searchQuery.q),
+      limit: "-1",
+    })
       .then((result: TrackListResult) => {
         const tracks = result.tracks;
         if (tracks === null || tracks.length === 0) {
@@ -77,7 +80,10 @@ export function MainTracksTab({
   };
 
   const handleAddAllToQueue = () => {
-    fetchAPI("/track", { q: c.searchQuery.q, limit: "-1" })
+    fetchAPI("/track", {
+      q: applySearchAffixes(c, c.searchQuery.q),
+      limit: "-1",
+    })
       .then((result: TrackListResult) => {
         const tracks = result.tracks;
         if (tracks === null || tracks.length === 0) {
