@@ -168,11 +168,13 @@ if(MS_PKG_CONFIG_PATH)
   list(APPEND MS_GOENV "PKG_CONFIG_PATH=${MS_PKG_CONFIG_PATH_STR}")
 endif()
 
-### Frontend
-add_subdirectory(frontend)
+### Frontend (embedded into the binary only)
+if(MS_BUILD_BIN)
+  add_subdirectory(frontend)
+endif()
 
 set(BACKEND_DEPS ${TAGLIB_DEP} ${SNDFILE_DEP} ${EBUR128_DEP})
-if(NOT MS_BUILD_ANDROID)
+if(MS_BUILD_BIN)
   list(PREPEND BACKEND_DEPS frontend)
 endif()
 
