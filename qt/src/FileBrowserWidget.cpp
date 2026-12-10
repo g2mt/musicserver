@@ -17,6 +17,7 @@
 #include <QSize>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QTreeWidgetItem>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -214,6 +215,20 @@ void FileBrowserWidget::setupUi() {
         const QString relativePath = AppState::instance()->fbPath().join("/");
         m_scanWatcher->setFuture(m_api->scanTracks(relativePath, false));
       });
+
+  auto *scanButton = qobject_cast<QToolButton *>(
+      m_toolbar->widgetForAction(m_scanAction));
+  auto *scanMenu = new QMenu(this);
+  scanMenu->addAction(themeIcon("view-refresh", "view-refresh"),
+                      "Forcefully Rescan This Path", this, [this]() {
+                        const QString relativePath =
+                            AppState::instance()->fbPath().join("/");
+                        m_scanWatcher->setFuture(
+                            m_api->scanTracks(relativePath, true));
+                      });
+  scanButton->setMenu(scanMenu);
+  scanButton->setPopupMode(QToolButton::MenuButtonPopup);
+
   layout->addWidget(m_toolbar);
 
   m_tree = new QTreeWidget();

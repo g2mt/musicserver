@@ -2,6 +2,14 @@
   padding: var(--s4);
   tr td:nth-child(3) {
     text-align: right;
+    white-space: nowrap;
+    a {
+      display: inline;
+      border: 1px solid var(--accent-color);
+      & + a {
+        margin-left: var(--s1);
+      }
+    }
   }
   .file-browser-location-bar {
     border-bottom: 1px solid var(--accent-color);

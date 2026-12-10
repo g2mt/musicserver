@@ -1,14 +1,17 @@
 import {
+  faCaretDown,
   faFile,
   faFolder,
   faFolderOpen,
   faReceipt,
+  faRotate,
   faSearch,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, { useContext, useEffect, useState } from "react";
 
 import { AppContext } from "src/AppState";
+import { ContextMenuItem, toggleContextMenu } from "src/ContextMenu";
 import { fetchAPI, rescanFiles } from "src/apiServer";
 import { toast } from "src/toast";
 
@@ -48,8 +51,23 @@ function DirectoryRow({ path, isLocationBar = false }: DirectoryRowProps) {
           e.preventDefault();
           rescanFiles(false, path.join("/")).then(() => c.onRescanned());
         }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          toggleContextMenu(
+            e.currentTarget,
+            <ContextMenuItem
+              icon={faRotate}
+              onClick={() => {
+                rescanFiles(true, path.join("/")).then(() => c.onRescanned());
+              }}
+            >
+              Forcefully rescan this path
+            </ContextMenuItem>,
+          );
+        }}
       >
         <FontAwesomeIcon icon={faReceipt} />
+        <FontAwesomeIcon icon={faCaretDown} />
       </a>
     </td>
   );
