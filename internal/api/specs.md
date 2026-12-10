@@ -136,6 +136,7 @@ A track has the following fields:
   * `album`: the name of the album
   * `artist`: the name of the artist
   * `thumbnail_path` (optional): path of the thumbnail
+  * `track_num`: the index of the track number extracted from the file's metadata. This number starts at 1 and defaults to 1 if no such metadata is detected
 
 ### GET `/track`
 
@@ -165,7 +166,7 @@ If the `q` parameter is provided, then the tracks will be filtered based on the 
 
 The query `q` supports sorting through the filters:
 
-  - `sort`: one of `id`, `name`, `path`, `artist`, `album`. Controls the sorting behavior of the search
+  - `sort`: one of `id`, `name`, `path`, `artist`, `album`. Controls the sorting behavior of the search. `album` specifically sorts track lists by their track number specified in the audio metadata.
   - `desc`: if set to `1`, then overrides the default ascending sort to become descending sort
 
 If the `limit` parameter is provided, show only this amount of tracks in the list. This defaults to the constant MaxPageCount (50) if not set. If set to a value less than 1, then returns all tracks without limits.
