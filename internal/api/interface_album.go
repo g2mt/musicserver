@@ -56,7 +56,7 @@ func (i *Interface) GetAlbumByName(name string) (schema.Album, error) {
 		return schema.Album{}, err
 	}
 
-	rows, err := tx.Query("SELECT id FROM tracks WHERE album = ?", name)
+	rows, err := tx.Query("SELECT id FROM tracks WHERE album = ? ORDER BY track_num", name)
 	if err != nil {
 		tx.Rollback()
 		return schema.Album{}, err

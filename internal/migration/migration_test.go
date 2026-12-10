@@ -125,3 +125,47 @@ func TestMigrationV3(t *testing.T) {
 		t.Errorf("path4 = %q, want %q (should be unchanged)", path4, "already/relative/path.ogg")
 	}
 }
+
+func TestMigrationV4(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	_, err = db.Exec(`
+		CREATE TABLE tracks (
+			id TEXT PRIMARY KEY,
+			short_id TEXT NOT NULL,
+			name TEXT NOT NULL,
+			path TEXT NOT NULL,
+			artist TEXT NOT NULL,
+			album TEXT NOT NULL
+		);
+		INSERT INTO tracks (id, short_id, name, path, artist, album)
+		VALUES ('id1', 'short1', 'Track1', 'song.mp3', 'Artist', 'Album');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := (MigratorV4{}).Migrate(tx, nil); err != nil {
+		tx.Rollback()
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	var trackNum int
+	if err := db.QueryRow("SELECT track_num FROM tracks WHERE id = 'id1'").Scan(&trackNum); err != nil {
+		t.Fatal(err)
+	}
+	if trackNum != 1 {
+		t.Errorf("track_num = %d, want 1", trackNum)
+	}
+}

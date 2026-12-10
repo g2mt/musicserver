@@ -28,6 +28,13 @@ func (e *taglibError) Error() string {
 	return "taglib: " + e.msg
 }
 
+func normalizeTrackNumber(trackNumber C.int) int {
+	if trackNumber <= 0 {
+		return 1
+	}
+	return int(trackNumber)
+}
+
 // LoadTrack loads track metadata from the given file path using taglib.
 // Returns a Track struct with the extracted metadata.
 func LoadTrack(path string) (schema.Track, error) {
@@ -51,12 +58,13 @@ func LoadTrack(path string) (schema.Track, error) {
 	}
 
 	track := schema.Track{
-		LongID:  "",
-		ShortID: "",
-		Name:    title,
-		Path:    path,
-		Artist:  C.GoString(cTrack.artist),
-		Album:   C.GoString(cTrack.album),
+		LongID:   "",
+		ShortID:  "",
+		Name:     title,
+		Path:     path,
+		Artist:   C.GoString(cTrack.artist),
+		Album:    C.GoString(cTrack.album),
+		TrackNum: normalizeTrackNumber(cTrack.trackNumber),
 	}
 
 	return track, nil
@@ -85,10 +93,11 @@ func LoadTrackExtended(path string) (schema.Track, map[string]string, error) {
 	}
 
 	track := schema.Track{
-		Name:   title,
-		Path:   path,
-		Artist: C.GoString(cTrack.trackMetadata.artist),
-		Album:  C.GoString(cTrack.trackMetadata.album),
+		Name:     title,
+		Path:     path,
+		Artist:   C.GoString(cTrack.trackMetadata.artist),
+		Album:    C.GoString(cTrack.trackMetadata.album),
+		TrackNum: normalizeTrackNumber(cTrack.trackMetadata.trackNumber),
 	}
 
 	properties := make(map[string]string)

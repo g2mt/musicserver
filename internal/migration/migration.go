@@ -22,6 +22,7 @@ var Migrators = []Migrator{
 	MigratorV1{},
 	MigratorV2{},
 	MigratorV3{},
+	MigratorV4{},
 }
 
 func getVersion(db *sql.DB) int {

@@ -9,6 +9,7 @@ type Track struct {
 	Path          string `json:"path"` // path relative to the config DataPath
 	Artist        string `json:"artist"`
 	Album         string `json:"album"`
+	TrackNum      int    `json:"track_num"`
 	ThumbnailPath string `json:"thumbnail_path,omitempty"` // path relative to the config DataPath
 }
 

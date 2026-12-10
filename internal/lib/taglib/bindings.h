@@ -13,6 +13,7 @@ typedef struct {
   char *title;
   char *artist;
   char *album;
+  int trackNumber;
 } TrackMetadata;
 
 /*

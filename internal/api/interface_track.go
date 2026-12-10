@@ -98,13 +98,19 @@ func (i *Interface) GetTracks(search *searchparser.Result, limit int) (TrackList
 	}
 
 	// Ordering
-	orderByClause := "ORDER BY " + sortColumn
-	if sortDesc {
-		orderByClause += " DESC"
+	sortColumns := []string{sortColumn}
+	if sortColumn == "album" {
+		sortColumns = append(sortColumns, "track_num")
 	}
+	for idx := range sortColumns {
+		if sortDesc {
+			sortColumns[idx] += " DESC"
+		}
+	}
+	orderByClause := "ORDER BY " + strings.Join(sortColumns, ", ")
 
 	// Build SQL query
-	SelectedColsFromTracks := "id, short_id, name, path, artist, album"
+	SelectedColsFromTracks := "id, short_id, name, path, artist, album, track_num"
 	var query string
 
 	var whereClause string
@@ -199,7 +205,7 @@ func (i *Interface) GetTracks(search *searchparser.Result, limit int) (TrackList
 	var tracks []schema.Track
 	for rows.Next() {
 		var track schema.Track
-		if err := rows.Scan(&track.LongID, &track.ShortID, &track.Name, &track.Path, &track.Artist, &track.Album); err != nil {
+		if err := rows.Scan(&track.LongID, &track.ShortID, &track.Name, &track.Path, &track.Artist, &track.Album, &track.TrackNum); err != nil {
 			return TrackListResult{}, err
 		}
 		tracks = append(tracks, track)
@@ -321,8 +327,8 @@ func (i *Interface) GetTrackById(id string) (schema.Track, error) {
 	}
 
 	var track schema.Track
-	err = tx.QueryRow("SELECT id, short_id, name, path, artist, album FROM tracks WHERE id = ?", longID).
-		Scan(&track.LongID, &track.ShortID, &track.Name, &track.Path, &track.Artist, &track.Album)
+	err = tx.QueryRow("SELECT id, short_id, name, path, artist, album, track_num FROM tracks WHERE id = ?", longID).
+		Scan(&track.LongID, &track.ShortID, &track.Name, &track.Path, &track.Artist, &track.Album, &track.TrackNum)
 	if err != nil {
 		return schema.Track{}, err
 	}
@@ -491,6 +497,9 @@ func (i *Interface) AddTrack(track *schema.Track) (string, error) {
 		panic("invalid long id")
 	}
 	track.LongID = longID
+	if track.TrackNum <= 0 {
+		track.TrackNum = 1
+	}
 
 	var ckLastModified int64
 	var ckSize int64
@@ -525,8 +534,8 @@ func (i *Interface) AddTrack(track *schema.Track) (string, error) {
 	if err == nil {
 		// Track already exists, update it
 		_, err = tx.Exec(
-			"UPDATE tracks SET name = ?, path = ?, artist = ?, album = ?, ck_last_modified = ?, ck_size = ? WHERE id = ?",
-			track.Name, track.Path, track.Artist, track.Album, ckLastModified, ckSize, longID,
+			"UPDATE tracks SET name = ?, path = ?, artist = ?, album = ?, track_num = ?, ck_last_modified = ?, ck_size = ? WHERE id = ?",
+			track.Name, track.Path, track.Artist, track.Album, track.TrackNum, ckLastModified, ckSize, longID,
 		)
 		if err != nil {
 			return "", err
@@ -610,8 +619,8 @@ func (i *Interface) AddTrack(track *schema.Track) (string, error) {
 
 	// Insert track into tracks table
 	_, err = tx.Exec(
-		"INSERT INTO tracks (id, short_id, name, path, artist, album, ck_last_modified, ck_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-		track.LongID, track.ShortID, track.Name, track.Path, track.Artist, track.Album, ckLastModified, ckSize,
+		"INSERT INTO tracks (id, short_id, name, path, artist, album, track_num, ck_last_modified, ck_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		track.LongID, track.ShortID, track.Name, track.Path, track.Artist, track.Album, track.TrackNum, ckLastModified, ckSize,
 	)
 	if err != nil {
 		return "", err

@@ -12,7 +12,8 @@ func (m MigratorV0) Migrate(tx *sql.Tx, opts *MigrationOptions) error {
 		  name TEXT NOT NULL,
 		  path TEXT NOT NULL,
 		  artist TEXT NOT NULL,
-		  album TEXT NOT NULL
+		  album TEXT NOT NULL,
+		  track_num INTEGER NOT NULL DEFAULT 1
 		);
 		CREATE TABLE IF NOT EXISTS albums (
 		  name TEXT PRIMARY KEY

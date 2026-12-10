@@ -97,6 +97,7 @@ BindingResult MsrvTlLoadTrackMetadata(const char *filepath,
   metadata->title = nullptr;
   metadata->artist = nullptr;
   metadata->album = nullptr;
+  metadata->trackNumber = 0;
 
   TagLib::FileRef file(filepath);
 
@@ -123,6 +124,7 @@ BindingResult MsrvTlLoadTrackMetadata(const char *filepath,
   metadata->title = copy_str(tag->title());
   metadata->artist = copy_str(tag->artist());
   metadata->album = copy_str(tag->album());
+  metadata->trackNumber = static_cast<int>(tag->track());
 
   if (!metadata->title || !metadata->artist || !metadata->album) {
     MsrvTlFreeTrackMetadata(metadata);
@@ -158,6 +160,7 @@ MsrvTlLoadTrackMetadataExtended(const char *filepath,
   metadata->trackMetadata.title = nullptr;
   metadata->trackMetadata.artist = nullptr;
   metadata->trackMetadata.album = nullptr;
+  metadata->trackMetadata.trackNumber = 0;
   metadata->properties = nullptr;
   metadata->propertiesLength = 0;
   metadata->rawPropertyBytes = nullptr;
