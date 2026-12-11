@@ -6,9 +6,9 @@ import (
 )
 
 type Result struct {
-	Words           []string
-	Negated         []string
-	Operators       []Operator
+	Words            []string
+	Negated          []string
+	Operators        []Operator
 	NegatedOperators []Operator
 }
 
@@ -19,41 +19,46 @@ type Operator struct {
 
 func Parse(query string) Result {
 	result := Result{
-		Words:           []string{},
-		Negated:         []string{},
-		Operators:       []Operator{},
+		Words:            []string{},
+		Negated:          []string{},
+		Operators:        []Operator{},
 		NegatedOperators: []Operator{},
 	}
 
+	runes := []rune(query)
 	i := 0
-	for i < len(query) {
+	for i < len(runes) {
 		// Skip whitespace
-		for i < len(query) && unicode.IsSpace(rune(query[i])) {
+		for i < len(runes) && unicode.IsSpace(runes[i]) {
 			i++
 		}
 
-		if i >= len(query) {
+		if i >= len(runes) {
 			break
 		}
 
-		// Try negated first
-		negatedStr, consumed := parseNegated(query[i:])
-		if consumed > 0 {
-			// Check if the negated string is actually an operator
-			// We pass the string content (without the '-') to parseOperator
-			op, opConsumed := parseOperator(negatedStr)
-			// If parseOperator successfully consumes the whole negated string, it's a negated operator
-			if opConsumed > 0 && opConsumed == len(negatedStr) {
-				result.NegatedOperators = append(result.NegatedOperators, op)
-			} else {
-				result.Negated = append(result.Negated, negatedStr)
+		// Try negated first. Parse directly from the runes so quoted values
+		// are not re-parsed as operators (e.g. -"foo:bar").
+		if runes[i] == '-' {
+			if quoted, consumed := parseQuoted(runes[i+1:]); consumed > 0 {
+				result.Negated = append(result.Negated, quoted)
+				i += 1 + consumed
+				continue
 			}
-			i += consumed
-			continue
+			if op, consumed := parseOperator(runes[i+1:]); consumed > 0 {
+				result.NegatedOperators = append(result.NegatedOperators, op)
+				i += 1 + consumed
+				continue
+			}
+			if word, consumed := parseWord(runes[i+1:]); consumed > 0 {
+				result.Negated = append(result.Negated, word)
+				i += 1 + consumed
+				continue
+			}
 		}
 
 		// Try quoted
-		quoted, consumed := parseQuoted(query[i:])
+		quoted, consumed := parseQuoted(runes[i:])
 		if consumed > 0 {
 			result.Words = append(result.Words, quoted)
 			i += consumed
@@ -61,7 +66,7 @@ func Parse(query string) Result {
 		}
 
 		// Try operator
-		op, consumed := parseOperator(query[i:])
+		op, consumed := parseOperator(runes[i:])
 		if consumed > 0 {
 			result.Operators = append(result.Operators, op)
 			i += consumed
@@ -69,7 +74,7 @@ func Parse(query string) Result {
 		}
 
 		// Parse as word
-		word, consumed := parseWord(query[i:])
+		word, consumed := parseWord(runes[i:])
 		if consumed > 0 {
 			result.Words = append(result.Words, word)
 			i += consumed
@@ -79,24 +84,11 @@ func Parse(query string) Result {
 	return result
 }
 
-func isWordChar(c byte) bool {
-	return !unicode.IsSpace(rune(c))
+func isWordChar(c rune) bool {
+	return !unicode.IsSpace(c)
 }
 
-func parseNegated(s string) (string, int) {
-	if len(s) < 2 || s[0] != '-' || !(isWordChar(s[1]) || s[1] == '"') {
-		return "", 0
-	}
-
-	s = s[1:]
-	if quoted, consumed := parseQuoted(s); consumed > 0 {
-		return quoted, 1 + consumed
-	}
-	word, consumed := parseWord(s)
-	return word, 1 + consumed
-}
-
-func parseQuoted(s string) (string, int) {
+func parseQuoted(s []rune) (string, int) {
 	if len(s) == 0 || s[0] != '"' {
 		return "", 0
 	}
@@ -106,20 +98,20 @@ func parseQuoted(s string) (string, int) {
 	for i < len(s) {
 		if s[i] == '\\' && i+1 < len(s) {
 			i++
-			sb.WriteByte(s[i])
+			sb.WriteRune(s[i])
 			i++
 		} else if s[i] == '"' {
 			i++
 			return sb.String(), i
 		} else {
-			sb.WriteByte(s[i])
+			sb.WriteRune(s[i])
 			i++
 		}
 	}
 	return "", 0
 }
 
-func parseOperator(s string) (op Operator, consumed int) {
+func parseOperator(s []rune) (op Operator, consumed int) {
 	// Try to parse operator key (must be a word)
 	key, keyConsumed := parseOperatorKey(s)
 	if keyConsumed == 0 {
@@ -164,7 +156,7 @@ func parseOperator(s string) (op Operator, consumed int) {
 	return op, consumed
 }
 
-func parseOperatorKey(s string) (string, int) {
+func parseOperatorKey(s []rune) (string, int) {
 	if len(s) == 0 || !isWordChar(s[0]) {
 		return "", 0
 	}
@@ -175,12 +167,12 @@ func parseOperatorKey(s string) (string, int) {
 		i++
 	}
 	if i > start {
-		return s[start:i], i
+		return string(s[start:i]), i
 	}
 	return "", 0
 }
 
-func parseWord(s string) (string, int) {
+func parseWord(s []rune) (string, int) {
 	if len(s) == 0 || !isWordChar(s[0]) {
 		return "", 0
 	}
@@ -191,7 +183,7 @@ func parseWord(s string) (string, int) {
 		i++
 	}
 	if i > start {
-		return s[start:i], i
+		return string(s[start:i]), i
 	}
 	return "", 0
 }
